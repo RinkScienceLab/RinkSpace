@@ -9,7 +9,7 @@ RinkSpace 是 RinkScience Lab 维护的开源三维重建引擎。它从普通�
 
 ## 项目沿革
 
-RinkSpace 始于 2026 年 10 月，最初围绕冈田芽衣在花样滑冰青年大奖赛安卡拉站的短节目，研究如何从不断切换的转播镜头中重建冰场、相机和选手的三维运动。12 月 4 日，我们上线了首个公开三维回放，并在随后几周陆续发布了更多节目和[运动学报告复算工具](https://github.com/gsbetablocker/RinkSpace/blob/55cf692ab27c760ba34d1da77a63d5b48d8c4451/docs/REPRODUCE.md)。
+RinkSpace 始于 2026 年 9 月。我们最初以花样滑冰青年大奖赛安卡拉站的转播画面为素材，研究如何从不断切换的镜头中重建冰场、相机和选手的三维运动。10 月，我们在 GitHub 上公开了项目代码。12 月 4 日，冈田芽依在安卡拉站的短节目成为我们上线的首套公开三维回放。随后几周，我们陆续发布了更多节目和[运动学报告复算工具](https://github.com/gsbetablocker/RinkSpace/blob/55cf692ab27c760ba34d1da77a63d5b48d8c4451/docs/REPRODUCE.md)。
 
 2026 年 12 月下旬，我们开始开发第二代重建引擎，进一步支持跨节目、跨赛事的三维重建与运动学分析。12 月 30 日，项目迁至 RinkScience Lab，新引擎在本仓库正式开源。[原仓库](https://github.com/gsbetablocker/RinkSpace)保留了第一代引擎的源代码、开发历史和早期节目数据，供查阅与复现。
 

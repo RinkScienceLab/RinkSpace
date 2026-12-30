@@ -17,7 +17,7 @@ Jin's Ankara 2026 short program.
 
 ## Project history
 
-RinkSpace began in October 2026 as an effort to reconstruct rink geometry, camera motion and 3D skater trajectories from broadcast footage of Mei Okada’s short program at the Junior Grand Prix in Ankara. Our first public 3D replay went online on December 4, followed by additional programs and [tools for reproducing kinematic reports](https://github.com/gsbetablocker/RinkSpace/blob/55cf692ab27c760ba34d1da77a63d5b48d8c4451/docs/REPRODUCE.md).
+RinkSpace began in September 2026 with an effort to reconstruct rink geometry, camera motion and 3D skater trajectories from broadcast footage of the Junior Grand Prix in Ankara. We published our code on GitHub in October. On December 4, we launched our first public 3D replay, featuring Mei Okada’s short program in Ankara. Over the following weeks, we released additional programs and [tools for reproducing kinematic reports](https://github.com/gsbetablocker/RinkSpace/blob/55cf692ab27c760ba34d1da77a63d5b48d8c4451/docs/REPRODUCE.md).
 
 In late December 2026, we began developing a second-generation engine to extend our reconstruction and kinematic analysis capabilities across programs and competitions. On December 30, the project moved to RinkScience Lab with the open-source release of the new engine in this repository. The [original repository](https://github.com/gsbetablocker/RinkSpace) preserves the first-generation engine, its development history and earlier program data for reference and reproducibility.
 
