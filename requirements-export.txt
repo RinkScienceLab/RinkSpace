@@ -1,0 +1,7 @@
+# Python 3.11. Lightweight environment for reading exported results and running offline dataset checks (run.py verify / tests.dataset); frozen re-export (run.py refresh) and unit tests require PyTorch (see docs/REUSE.md).
+numpy==2.4.6
+scipy==1.17.1
+opencv-python==5.0.0.93
+ezc3d==1.7.3
+av==18.0.0
+threadpoolctl==3.6.0

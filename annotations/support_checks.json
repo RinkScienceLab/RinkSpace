@@ -1,0 +1,973 @@
+{
+  "sha256": "252f213a0aa3189f5b6df93698f63194588c4b641b41fd4d7e7d1dfc1dd199a4",
+  "seed": 221017,
+  "selection": "Stratified time blocks by view, shuffled. Excludes manually reviewed support, airborne and spin states, body mark frames, blade annotations, grasp/limb/kneel review.",
+  "method": "Post-fit inspection of the source alone, 240-px cropped image. If one skate appears clearly below a lifted mate, mark its horizontal centre. Anatomical side optional only if recognisable. Close or level is not a bilateral-contact claim.",
+  "unit": "x_percent is crop-relative. x_pixel belongs to the 1920 by 1080 source canvas.",
+  "records": [
+    {
+      "frame": 2412,
+      "slot": 1,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 1220,
+      "slot": 2,
+      "observation": "distinct_low_boot",
+      "x_percent": 77.0,
+      "x_pixel": 969.2304098205566,
+      "crop_side_px": 316.11464538574216,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 107,
+      "slot": 3,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2024,
+      "slot": 4,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3371,
+      "slot": 5,
+      "observation": "distinct_low_boot",
+      "x_percent": 67.0,
+      "x_pixel": 1176.087332684326,
+      "crop_side_px": 562.649664916992,
+      "anatomical_side": null
+    },
+    {
+      "frame": 2040,
+      "slot": 6,
+      "observation": "distinct_low_boot",
+      "x_percent": 61.0,
+      "x_pixel": 1045.7562423095699,
+      "crop_side_px": 627.3555541992185,
+      "anatomical_side": null
+    },
+    {
+      "frame": 4518,
+      "slot": 7,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 170,
+      "slot": 8,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 781,
+      "slot": 9,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4711,
+      "slot": 10,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4326,
+      "slot": 11,
+      "observation": "distinct_low_boot",
+      "x_percent": 38.0,
+      "x_pixel": 745.2494805419922,
+      "crop_side_px": 443.4333856201171,
+      "anatomical_side": null
+    },
+    {
+      "frame": 1002,
+      "slot": 12,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1784,
+      "slot": 13,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2498,
+      "slot": 14,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 578,
+      "slot": 15,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 3495,
+      "slot": 16,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 957,
+      "slot": 17,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2167,
+      "slot": 18,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2213,
+      "slot": 19,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 709,
+      "slot": 20,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3480,
+      "slot": 21,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 2258,
+      "slot": 22,
+      "observation": "distinct_low_boot",
+      "x_percent": 61.0,
+      "x_pixel": 848.7122331604003,
+      "crop_side_px": 502.549176635742,
+      "anatomical_side": null
+    },
+    {
+      "frame": 2679,
+      "slot": 23,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3351,
+      "slot": 24,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3847,
+      "slot": 25,
+      "observation": "distinct_low_boot",
+      "x_percent": 49.0,
+      "x_pixel": 1050.618998034668,
+      "crop_side_px": 592.226173095703,
+      "anatomical_side": "L"
+    },
+    {
+      "frame": 1200,
+      "slot": 26,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 1847,
+      "slot": 27,
+      "observation": "distinct_low_boot",
+      "x_percent": 52.0,
+      "x_pixel": 924.4439807373045,
+      "crop_side_px": 671.5551159667967,
+      "anatomical_side": "L"
+    },
+    {
+      "frame": 4662,
+      "slot": 28,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4425,
+      "slot": 29,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3643,
+      "slot": 30,
+      "observation": "distinct_low_boot",
+      "x_percent": 46.0,
+      "x_pixel": 725.1945463378905,
+      "crop_side_px": 624.3325085449218,
+      "anatomical_side": "L"
+    },
+    {
+      "frame": 3132,
+      "slot": 31,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2533,
+      "slot": 32,
+      "observation": "distinct_low_boot",
+      "x_percent": 58.0,
+      "x_pixel": 957.3718816406251,
+      "crop_side_px": 658.9667578125,
+      "anatomical_side": "L"
+    },
+    {
+      "frame": 2759,
+      "slot": 33,
+      "observation": "distinct_low_boot",
+      "x_percent": 40.0,
+      "x_pixel": 800.3669575195311,
+      "crop_side_px": 597.7354541015625,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 794,
+      "slot": 34,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3253,
+      "slot": 35,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3558,
+      "slot": 36,
+      "observation": "distinct_low_boot",
+      "x_percent": 52.0,
+      "x_pixel": 1221.8696111328127,
+      "crop_side_px": 893.9993554687499,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 531,
+      "slot": 37,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 966,
+      "slot": 38,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 3623,
+      "slot": 39,
+      "observation": "distinct_low_boot",
+      "x_percent": 46.0,
+      "x_pixel": 805.1920812011717,
+      "crop_side_px": 653.437716064453,
+      "anatomical_side": null
+    },
+    {
+      "frame": 2559,
+      "slot": 40,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 5053,
+      "slot": 41,
+      "observation": "distinct_low_boot",
+      "x_percent": 61.0,
+      "x_pixel": 1164.381276800537,
+      "crop_side_px": 290.67540344238284,
+      "anatomical_side": "L"
+    },
+    {
+      "frame": 1320,
+      "slot": 42,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 704,
+      "slot": 43,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 458,
+      "slot": 44,
+      "observation": "distinct_low_boot",
+      "x_percent": 63.0,
+      "x_pixel": 994.3717967407227,
+      "crop_side_px": 608.2780187988282,
+      "anatomical_side": null
+    },
+    {
+      "frame": 1053,
+      "slot": 45,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3248,
+      "slot": 46,
+      "observation": "distinct_low_boot",
+      "x_percent": 42.0,
+      "x_pixel": 1007.161928515625,
+      "crop_side_px": 542.3896508789062,
+      "anatomical_side": null
+    },
+    {
+      "frame": 4140,
+      "slot": 47,
+      "observation": "distinct_low_boot",
+      "x_percent": 35.0,
+      "x_pixel": 1033.2031047973633,
+      "crop_side_px": 657.320284423828,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 491,
+      "slot": 48,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 2587,
+      "slot": 49,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 135,
+      "slot": 50,
+      "observation": "distinct_low_boot",
+      "x_percent": 45.0,
+      "x_pixel": 697.8695018920897,
+      "crop_side_px": 834.5179211425781,
+      "anatomical_side": null
+    },
+    {
+      "frame": 5142,
+      "slot": 51,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 415,
+      "slot": 52,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2151,
+      "slot": 53,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 1149,
+      "slot": 54,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4195,
+      "slot": 55,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 4219,
+      "slot": 56,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3177,
+      "slot": 57,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2287,
+      "slot": 58,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 224,
+      "slot": 59,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 306,
+      "slot": 60,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 5120,
+      "slot": 61,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1757,
+      "slot": 62,
+      "observation": "distinct_low_boot",
+      "x_percent": 50.0,
+      "x_pixel": 875.3643798828125,
+      "crop_side_px": 668.5963623046874,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 2408,
+      "slot": 63,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 4103,
+      "slot": 64,
+      "observation": "distinct_low_boot",
+      "x_percent": 42.0,
+      "x_pixel": 881.3154663085938,
+      "crop_side_px": 627.4905395507812,
+      "anatomical_side": "L"
+    },
+    {
+      "frame": 2807,
+      "slot": 65,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 5081,
+      "slot": 66,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 641,
+      "slot": 67,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 4443,
+      "slot": 68,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 979,
+      "slot": 69,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2353,
+      "slot": 70,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 257,
+      "slot": 71,
+      "observation": "distinct_low_boot",
+      "x_percent": 55.0,
+      "x_pixel": 1024.9666770629883,
+      "crop_side_px": 570.6360314941406,
+      "anatomical_side": null
+    },
+    {
+      "frame": 4299,
+      "slot": 72,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 450,
+      "slot": 73,
+      "observation": "distinct_low_boot",
+      "x_percent": 64.0,
+      "x_pixel": 974.8941698486326,
+      "crop_side_px": 462.7773083496092,
+      "anatomical_side": null
+    },
+    {
+      "frame": 5063,
+      "slot": 74,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 3527,
+      "slot": 75,
+      "observation": "distinct_low_boot",
+      "x_percent": 59.0,
+      "x_pixel": 1164.649596948242,
+      "crop_side_px": 697.2351049804686,
+      "anatomical_side": null
+    },
+    {
+      "frame": 339,
+      "slot": 76,
+      "observation": "distinct_low_boot",
+      "x_percent": 40.0,
+      "x_pixel": 1059.8004921874997,
+      "crop_side_px": 728.4355078124998,
+      "anatomical_side": "L"
+    },
+    {
+      "frame": 564,
+      "slot": 77,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2263,
+      "slot": 78,
+      "observation": "distinct_low_boot",
+      "x_percent": 58.0,
+      "x_pixel": 950.557824584961,
+      "crop_side_px": 239.82574310302735,
+      "anatomical_side": null
+    },
+    {
+      "frame": 1015,
+      "slot": 79,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3399,
+      "slot": 80,
+      "observation": "distinct_low_boot",
+      "x_percent": 58.0,
+      "x_pixel": 902.221684716797,
+      "crop_side_px": 461.1290606689453,
+      "anatomical_side": null
+    },
+    {
+      "frame": 2786,
+      "slot": 81,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4549,
+      "slot": 82,
+      "observation": "distinct_low_boot",
+      "x_percent": 66.0,
+      "x_pixel": 1022.360929003906,
+      "crop_side_px": 538.1048052978515,
+      "anatomical_side": null
+    },
+    {
+      "frame": 2481,
+      "slot": 83,
+      "observation": "distinct_low_boot",
+      "x_percent": 36.0,
+      "x_pixel": 826.2024765625,
+      "crop_side_px": 299.6772216796875,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 1175,
+      "slot": 84,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 5087,
+      "slot": 85,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1904,
+      "slot": 86,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3877,
+      "slot": 87,
+      "observation": "distinct_low_boot",
+      "x_percent": 36.0,
+      "x_pixel": 1025.065227746582,
+      "crop_side_px": 573.209624633789,
+      "anatomical_side": null
+    },
+    {
+      "frame": 187,
+      "slot": 88,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4080,
+      "slot": 89,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 383,
+      "slot": 90,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 5115,
+      "slot": 91,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4155,
+      "slot": 92,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4561,
+      "slot": 93,
+      "observation": "distinct_low_boot",
+      "x_percent": 74.0,
+      "x_pixel": 1042.8031001953123,
+      "crop_side_px": 489.77076049804685,
+      "anatomical_side": null
+    },
+    {
+      "frame": 3428,
+      "slot": 94,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2624,
+      "slot": 95,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2084,
+      "slot": 96,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4257,
+      "slot": 97,
+      "observation": "distinct_low_boot",
+      "x_percent": 48.0,
+      "x_pixel": 1024.4296414428711,
+      "crop_side_px": 470.6810137939452,
+      "anatomical_side": null
+    },
+    {
+      "frame": 3327,
+      "slot": 98,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4351,
+      "slot": 99,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3458,
+      "slot": 100,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3717,
+      "slot": 101,
+      "observation": "distinct_low_boot",
+      "x_percent": 67.0,
+      "x_pixel": 1012.5682360351561,
+      "crop_side_px": 576.9290625,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 2472,
+      "slot": 102,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 2323,
+      "slot": 103,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 4056,
+      "slot": 104,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3537,
+      "slot": 105,
+      "observation": "distinct_low_boot",
+      "x_percent": 59.0,
+      "x_pixel": 1185.560276464844,
+      "crop_side_px": 881.7393457031249,
+      "anatomical_side": null
+    },
+    {
+      "frame": 1040,
+      "slot": 106,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1933,
+      "slot": 107,
+      "observation": "distinct_low_boot",
+      "x_percent": 37.0,
+      "x_pixel": 736.5365678344724,
+      "crop_side_px": 791.6503308105468,
+      "anatomical_side": null
+    },
+    {
+      "frame": 3713,
+      "slot": 108,
+      "observation": "distinct_low_boot",
+      "x_percent": 50.0,
+      "x_pixel": 1035.748291015625,
+      "crop_side_px": 625.5054895019531,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 4593,
+      "slot": 109,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 5105,
+      "slot": 110,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1363,
+      "slot": 111,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 5126,
+      "slot": 112,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2087,
+      "slot": 113,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2594,
+      "slot": 114,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 2357,
+      "slot": 115,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 2449,
+      "slot": 116,
+      "observation": "distinct_low_boot",
+      "x_percent": 33.0,
+      "x_pixel": 885.5786999084473,
+      "crop_side_px": 263.85123962402344,
+      "anatomical_side": null
+    },
+    {
+      "frame": 367,
+      "slot": 117,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1968,
+      "slot": 118,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 5094,
+      "slot": 119,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1986,
+      "slot": 120,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 3303,
+      "slot": 121,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2384,
+      "slot": 122,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 1871,
+      "slot": 123,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 599,
+      "slot": 124,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3680,
+      "slot": 125,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1830,
+      "slot": 126,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4693,
+      "slot": 127,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3780,
+      "slot": 128,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 764,
+      "slot": 129,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2298,
+      "slot": 130,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 2325,
+      "slot": 131,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 3219,
+      "slot": 132,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3156,
+      "slot": 133,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4506,
+      "slot": 134,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1395,
+      "slot": 135,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 3591,
+      "slot": 136,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4284,
+      "slot": 137,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3762,
+      "slot": 138,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2227,
+      "slot": 139,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3865,
+      "slot": 140,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 666,
+      "slot": 141,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1069,
+      "slot": 142,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2544,
+      "slot": 143,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3923,
+      "slot": 144,
+      "observation": "distinct_low_boot",
+      "x_percent": 64.0,
+      "x_pixel": 1117.1488660400387,
+      "crop_side_px": 613.7830554199218,
+      "anatomical_side": null
+    },
+    {
+      "frame": 2115,
+      "slot": 145,
+      "observation": "distinct_low_boot",
+      "x_percent": 23.0,
+      "x_pixel": 869.558797393799,
+      "crop_side_px": 447.03338928222655,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 3930,
+      "slot": 146,
+      "observation": "distinct_low_boot",
+      "x_percent": 66.0,
+      "x_pixel": 1051.0533647460938,
+      "crop_side_px": 588.1322204589843,
+      "anatomical_side": "R"
+    },
+    {
+      "frame": 4623,
+      "slot": 147,
+      "observation": "distinct_low_boot",
+      "x_percent": 52.0,
+      "x_pixel": 772.8572489746094,
+      "crop_side_px": 655.0389624023438,
+      "anatomical_side": null
+    },
+    {
+      "frame": 1091,
+      "slot": 148,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4368,
+      "slot": 149,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 4049,
+      "slot": 150,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 3809,
+      "slot": 151,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1128,
+      "slot": 152,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 5136,
+      "slot": 153,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 1289,
+      "slot": 154,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 815,
+      "slot": 155,
+      "observation": "distinct_low_boot",
+      "x_percent": 44.0,
+      "x_pixel": 907.4988175048829,
+      "crop_side_px": 483.3021789550781,
+      "anatomical_side": null
+    },
+    {
+      "frame": 4471,
+      "slot": 156,
+      "observation": "close_or_level"
+    },
+    {
+      "frame": 2376,
+      "slot": 157,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 2312,
+      "slot": 158,
+      "observation": "unreadable"
+    },
+    {
+      "frame": 267,
+      "slot": 159,
+      "observation": "distinct_low_boot",
+      "x_percent": 50.0,
+      "x_pixel": 891.4010009765626,
+      "crop_side_px": 601.5753698730468,
+      "anatomical_side": null
+    },
+    {
+      "frame": 5073,
+      "slot": 160,
+      "observation": "unreadable"
+    }
+  ]
+}

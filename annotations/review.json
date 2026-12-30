@@ -1,0 +1,48 @@
+{
+  "sha256":"252f213a0aa3189f5b6df93698f63194588c4b641b41fd4d7e7d1dfc1dd199a4",
+  "description":"All frame numbers are zero-based original picture indices. Score graphics are transcribed solely as labels. Time and support edits come from visual review of the provided footage. They are not independent ground truth.",
+  "score_graphics":[
+    {"frame":1255,"text":"3 FLIP + 3 TOELOOP","label":"后内点冰三周接后外点冰三周","tag":"3F+3T"},
+    {"frame":1425,"text":"2 AXEL","label":"阿克塞尔两周半","tag":"2A"},
+    {"frame":1860,"text":"FLY CAMEL SPIN 4","label":"跳接燕式旋转","tag":"FCSp4"},
+    {"frame":2870,"text":"3 LUTZ","label":"勾手三周","tag":"3Lz"},
+    {"frame":3250,"text":"CHANGE COMBO SPIN 2","label":"换足联合旋转","tag":"CCoSp2"},
+    {"frame":4650,"text":"STEP SEQUENCE 4","label":"接续步","tag":"StSq4"}
+  ],
+  "flights":[
+    {"near":866,"off":857,"on":875,"off_side":"R","on_side":"R","code":"3F","name":"后内点冰三周","score_frame":1255,"uncertainty":1},
+    {"near":911,"off":903,"on":919,"off_side":"L","on_side":"R","code":"3T","name":"后外点冰三周","score_frame":1255,"uncertainty":1},
+    {"near":1241,"off":1233,"on":1249,"off_side":"L","on_side":"R","code":"2A","name":"阿克塞尔两周半","score_frame":1425,"uncertainty":1},
+    {"near":1409,"off":1404,"on":1412,"off_side":"L","on_side":"R","code":"FLY","name":"跳接旋转入跳","score_frame":1860,"uncertainty":1},
+    {"near":2712,"off":2705,"on":2721,"off_side":"R","on_side":"R","code":"3Lz","name":"勾手三周","score_frame":2870,"uncertainty":1},
+    {"near":3113,"off":3107,"on":3117,"off_side":"R","on_side":"R","code":"HOP","name":"出旋小跳","score_frame":null,"uncertainty":1}
+  ],
+  "spins":[
+    {"near":1550,"name":"跳接燕式旋转","code":"FCSp4","score_frame":1860,"support":[[1412,1750,"R"]]},
+    {"near":2928,"name":"换足联合旋转","code":"CCoSp2","score_frame":3250,"support":[[2820,2979,"L"],[2985,3107,"R"]]},
+    {"near":4870,"name":"侧倾、躬身与提刀旋转","code":"SP3","score_frame":null,"support":[[4723,5047,"L"]]}
+  ],
+  "observed_support":[
+    [834,852,"L"],[855,857,"R"],[875,897,"R"],[902,903,"L"],[919,954,"R"],
+    [1221,1233,"L"],[1249,1269,"R"],[1398,1404,"L"],[2691,2702,"L"],[2705,2705,"R"],[2721,2756,"R"],[3117,3124,"R"]
+  ],
+  "step_review":{"score_frame":4650,"search":[3117,4652],"note":"从换足旋转出跳后到下一组旋转前的步法密集区，转播未显示裁判逐步边界。"},
+  "knee_slide":[[3967,3989,"L"],[3979,4035,"R"]],
+  "limb_review":[
+    [2825,2841,"R","extend_leg"],
+    [2339,2347,"R","arm_occluded"]
+  ],
+  "pose_relations":[
+    [1439,1527,"R_wrist","R_knee",0.085],
+    [1443,1529,"L_wrist","L_hip",0.125],
+    [1547,1737,"R_wrist","L_skate",0.110],
+    [1583,1596,"L_wrist","L_hip",0.170],
+    [1669,1733,"L_wrist","L_hip",0.145],
+    [2855,2892,"L_wrist","R_knee",0.115],
+    [2856,2891,"R_wrist","R_knee",0.095],
+    [2914,2961,"L_wrist","R_skate",0.090],
+    [4764,4819,"R_wrist","R_knee",0.160],
+    [4835,5022,"R_wrist","R_skate",0.110],
+    [4952,5021,"L_wrist","R_skate",0.110]
+  ]
+}

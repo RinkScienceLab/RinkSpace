@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' file:;base-uri 'none';form-action 'none'">
+<link rel="icon" href="../replay/mark.svg">
+<title>逐点稳定性 · 花样滑冰</title>
+<style>
+:root{--bg:#091218;--ink:#f0f8ff;--dim:#b0c6d6;--line:#263c4a;--a:#7ce7c4;--b:#6bd2ff;--panel:#10232f}
+*{box-sizing:border-box}body{max-width:1780px;margin:0 auto;padding:0 clamp(14px,3.4vw,72px) 24px;background:var(--bg);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+a{color:var(--a);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:5px}
+button,input,select{font:inherit;color:inherit;background:#102632;border:1px solid #355669;border-radius:7px;padding:5px 11px;cursor:pointer;max-width:100%}button:hover{border-color:var(--a)}:focus-visible{outline:2px solid #ffdb83;outline-offset:2px}
+button[aria-pressed=true]{color:#a2f8e1;border-color:#66dbb6;background:#163c39}
+h1,h2,h3,p,dl,dd,figure{margin:0}h1{font-size:clamp(24px,2vw,34px);line-height:1.3}
+h2{font-size:18px}p,dt,footer{color:var(--dim)}
+header,nav,.heading,.tools,.group,.legend,footer,.jump,.bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,.heading,.tools,.legend,footer,.bar{justify-content:space-between}
+header{padding:17px 0;border-bottom:1px solid var(--line)}
+header b{border-left:3px solid var(--a);padding-left:10px;letter-spacing:.1em}
+nav{gap:24px}nav a{color:var(--dim)}
+.heading{margin:17px 0 7px}.tools{margin:12px 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:19px;align-items:start}
+article,aside{min-width:0}
+aside{background:var(--panel);border-radius:13px;border:1px solid var(--line);padding:17px}
+#grid{position:relative;min-width:0;overflow:hidden;border:1px solid var(--line);background:#0d1c27;border-radius:12px;padding:8px 0 4px}
+canvas{touch-action:pan-y;display:block;width:100%;cursor:crosshair}
+.legend{gap:6px;font-size:12px;padding:0 12px 6px;color:var(--dim)}
+.legend i{display:inline-block;width:15px;height:11px;vertical-align:-1px;margin-right:5px;border-radius:2px}.legend span{white-space:nowrap}
+.tip{font-size:13px;margin-top:8px}#what{margin:13px 0 0}
+dl{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:6px;margin:10px 0 0}
+dt{font-size:13px}dd{text-align:right;font-size:15px;font-weight:600}
+.dash{border-top:1px solid #304958;margin-top:14px;padding-top:12px}
+aside .big{font-size:28px;line-height:1.35;font-weight:700;color:var(--a);margin-top:5px}
+aside h3{font-size:15px;line-height:1.6}
+aside .bar a{color:#93dbfb}
+#jump,.jump{background:var(--a);color:#062926;border-radius:8px;display:block;text-align:center;font-weight:650;padding:10px;margin-top:12px}
+#stepper{display:flex;align-items:center;gap:6px;margin:12px 0 6px}#stepper select{min-width:0;flex:1}#stepper button{min-width:34px}
+#pos{display:block;width:100%;padding:0;margin:0;accent-color:var(--a)}
+#jumpSecondary{display:block;text-align:center;margin-top:6px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:12px 0 6px}
+.controls button{font-size:13px;padding:6px 3px}
+details{margin:22px 0;border-top:1px solid var(--line);padding-top:11px}
+details p{max-width:104ch;margin-top:7px}summary{font-weight:650;cursor:pointer}
+footer{border-top:1px solid var(--line);padding:15px 0}
+@media(max-width:1070px){main{grid-template-columns:minmax(0,1fr) 255px;gap:12px}body{padding:0 16px}aside{padding:12px}button,select{padding:5px 8px}.group{gap:5px}}
+@media(max-width:850px){main{display:block}aside{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:15px}#stepper select{max-width:175px}.tools{gap:8px}.dash{margin-top:7px}}
+@media(max-width:590px){body{padding:0 11px;font-size:13px}header{padding:13px 0}nav{gap:10px}.heading{margin-top:14px}h2{font-size:16px}.tools{font-size:12px}.legend{font-size:11px;justify-content:start;gap:4px 10px}.legend i{width:10px}.group{gap:4px}button,select{padding:5px 7px}.tip{font-size:12px}aside{display:block}#stepper select{max-width:none}#point{min-height:32px}.dash{margin-top:12px}}
+</style>
+</head>
+<body>
+<header><b>花样滑冰</b><nav><a href="../replay/index.html">三维回放</a><a href="analysis.html">分析报告</a><a href="landmarks.csv" download>导出表格 ↓</a></nav></header>
+<section>
+<div class="heading"><h1>哪些部位对假设最敏感？</h1><p id="count"></p></div>
+<p>固定接冰和动作时序，分别修改模型参数或图像约束，从相同起点继续求解。颜色表示相对等预算对照的位移，暖色提示需要回看原片。</p>
+<div class="tools"><div class="group" id="mode">
+<button aria-pressed="true">相对身体中心</button><button aria-pressed="false">场地坐标</button><button aria-pressed="false">沿视线</button><button aria-pressed="false">垂直视线</button>
+</div>
+<div class="group"><label for="window">范围</label><select id="window" aria-label="时间范围"><option value="0">全部时刻</option><option value="8">附近 8 秒</option><option value="2">附近 2 秒</option></select><button id="peak">本区间最大值</button></div>
+</div>
+</section>
+<main>
+<article>
+<figure id="grid"><canvas id="heat" role="img" aria-label="身体与双刀的逐点敏感性。可在图上点击，或通过方向键逐点移动。" tabindex="0"></canvas><figcaption id="legend" class="legend"></figcaption></figure>
+<p id="what"></p>
+<p class="tip">点选色块查看位置、时刻和对应方案。一个像素包含多个时刻时取最大值。白框标出当前选择，灰黑色缺口没有原片观测。横轴为估计拍摄时间，回放链接使用原片帧号。</p>
+</article>
+<aside aria-label="所选位置的读数">
+<div>
+<div class="bar"><h2 id="who"></h2><a id="source"></a></div>
+<div id="peakVal" class="big"></div>
+<p class="tip" id="case"></p>
+<div id="stepper"><button id="prev" aria-label="上一采样">←</button><select id="point" aria-label="身体点或刀端"></select><button id="next" aria-label="下一采样">→</button></div>
+<input type="range" id="pos" aria-label="定位拍摄时刻" min="0" step="1">
+<div id="times" class="bar tip"></div>
+<a class="jump" id="jump">在三维回放中叠加 ↗</a>
+<a id="jumpSecondary">查看等预算续算 ↗</a>
+</div>
+<div>
+<div class="dash"><h3>场地坐标下的最大位移</h3>
+<dl><dt>位移长度</dt><dd id="world"></dd><dt>沿视线分量</dt><dd id="along"></dd><dt>垂直视线分量</dt><dd id="across"></dd></dl>
+<p class="tip" id="worldCase"></p>
+</div>
+<div class="dash"><h3>扣除身体中心位移后</h3>
+<dl><dt>局部最大差</dt><dd id="relative"></dd></dl>
+<p class="tip" id="localCase"></p>
+</div>
+<div class="controls"><button id="rowPeak">本行最大值</button><button id="columnPeak">本帧最大值</button></div>
+<p class="tip">以上改动范围由试验选择。位移小的点也可能在各组解中存在同一偏差。</p>
+</div>
+</aside>
+</main>
+<details><summary>解读位移和复核时刻</summary>
+<p>场地坐标与相对身体中心的最大差分别取值，可能来自不同假设。沿视线和垂直视线使用场地位移最大的同一个方案。视线由原标定的主用相机指向对照方案中的该点。沿视线为正表示远离相机，图中按绝对值上色。</p>
+<p>点击「在三维回放中叠加」显示所选扰动方案的三维结果。粉紫色虚线与画面主骨架比较。核查面板另列与等预算续算的配对差值。坐标以米存储，图中显示厘米。刀端与手腕可能受到遮挡，刀身侧倾与刃口受力需分开理解。</p>
+<p>主图只统计有实拍图像且能定位到场地的采集时刻。切镜同步对只保留一次，另有原片重复帧的节目仍按去重时钟计算。可用方向键在标记和时刻间移动，按 Home、End 到首末时刻。</p>
+</details>
+<footer><a href="refits.npz" download>各组的原始三维数组 · NPZ</a><a href="validation/landmarks.json" download>分机位和部位汇总 · JSON</a><a href="validation/stress.json" download>参数说明 · JSON</a></footer>
+<script>
+'use strict';
+const data=/*__PACK__*/;
+/*__SCRIPT__*/
+</script>
+</body></html>

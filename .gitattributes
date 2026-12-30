@@ -1,0 +1,14 @@
+# The solver manifests and the offline viewer bind the exact source bytes.
+.gitattributes text eol=lf
+.gitignore text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.css text eol=lf
+*.svg text eol=lf
+/replay/three.min.js -text
+/replay/three-LICENSE.txt -text

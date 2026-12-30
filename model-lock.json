@@ -1,0 +1,67 @@
+{
+  "models/sam2/model.safetensors": {
+    "url": "https://huggingface.co/facebook/sam2.1-hiera-large/resolve/665f8e2ad61cf5f53d65644ff27c8ee525124610/model.safetensors",
+    "sha256": "dc407dce21301fd94abb395c5099b4f2c455fdc8a8f261ac3d0ea6d4cd197230",
+    "bytes": 897897416
+  },
+  "models/rtmw3d.onnx": {
+    "url": "https://huggingface.co/Soykaf/RTMW3D-x/resolve/main/onnx/rtmw3d-x_8xb64_cocktail14-384x288-b0a0eab7_20240626.onnx",
+    "sha256": "4a289c0e99d47eb595e99679d9d4a2d1def1b4241f9adcbafba44b9ff585ebcd",
+    "bytes": 369330857
+  },
+  "models/yolox.onnx": {
+    "url": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_m.onnx",
+    "sha256": "21ff6cfdeb53b013bac2249599e55f00bff3cfdfdab37ed7a4620818c1d15b3f",
+    "bytes": 101259744
+  },
+  "models/multihmr2.pt": {
+    "url": "https://download.europe.naverlabs.com/ComputerVision/MultiHMR/multihmr2.pt",
+    "sha256": "fd2d9ab7010a5f590a3db2480f5f476fd3ec6afbbde80babbec0d821ba9763d6",
+    "bytes": 1613132154
+  },
+  "models/multi-hmr2-pinned.zip": {
+    "url": "https://codeload.github.com/naver/multi-hmr2/zip/f066532d096034700e5ba8b7b1ca655729d3ea6e",
+    "sha256": "842d7260b08e38c455f90374f51655e8d672aaafa0cce840ca94b6c63f68781c",
+    "bytes": 12462946
+  },
+  "models/dinov3-pinned.zip": {
+    "url": "https://codeload.github.com/facebookresearch/dinov3/zip/6876159a11b4df116f30f667f8c9888617df0751",
+    "sha256": "8f3ba3a5e4f017c4ae209cf3052ac3ffae714bc8308d1e541db7c6050294ece2",
+    "bytes": 13486624
+  },
+  "replay/three.min.js": {
+    "url": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js",
+    "sha256": "170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa",
+    "bytes": 669884
+  },
+  "replay/three-LICENSE.txt": {
+    "url": "https://cdn.jsdelivr.net/npm/three@0.160.1/LICENSE",
+    "sha256": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d",
+    "bytes": 1081
+  },
+  "models/vitpose/config.json": {
+    "url": "https://huggingface.co/usyd-community/vitpose-plus-huge/resolve/main/config.json",
+    "sha256": "4484df364ec92bd4f8d7e32ca779e1c2d41227cb3f6010b2eb6afd72086deba9",
+    "bytes": 2484
+  },
+  "models/vitpose/preprocessor_config.json": {
+    "url": "https://huggingface.co/usyd-community/vitpose-plus-huge/resolve/main/preprocessor_config.json",
+    "sha256": "9b11cadc98c30b968a70cc1658ce1fbd74b721b0f21402a2ff8bc1dc9d1474a0",
+    "bytes": 363
+  },
+  "models/vitpose/model.safetensors": {
+    "url": "https://huggingface.co/usyd-community/vitpose-plus-huge/resolve/main/model.safetensors",
+    "sha256": "0ecb49f1ab0b18cc2f18446b8100442cec88bd99dd53779ad5a7f8c71aa08506",
+    "bytes": 3597730876
+  },
+  "models/sam2/config.json": {
+    "url": "https://huggingface.co/facebook/sam2.1-hiera-large/resolve/665f8e2ad61cf5f53d65644ff27c8ee525124610/config.json",
+    "sha256": "00446988cf4d617118d2d347eabe2c46aebed744628facdd540508be30b69ec3",
+    "bytes": 5705
+  },
+  "models/sam2/preprocessor_config.json": {
+    "url": "https://huggingface.co/facebook/sam2.1-hiera-large/resolve/665f8e2ad61cf5f53d65644ff27c8ee525124610/preprocessor_config.json",
+    "sha256": "6ebf229ee259368ce4a8d4f2fe893a72b053023710853e257253939e601f583d",
+    "bytes": 683
+  }
+}

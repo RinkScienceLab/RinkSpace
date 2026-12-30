@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; img-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; object-src 'none'">
+<title>冰场标定 · 影像控制点</title>
+<style>
+*{box-sizing:border-box}body{background:#0b131c;color:#d8e7eb;font:14px/1.6 'Segoe UI','Microsoft YaHei',sans-serif;margin:0}
+main,header{max-width:2000px;margin:auto;padding:12px 2vw}header,nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{border-bottom:1px solid #324354}
+h1{font-size:19px;margin:0 auto 0 0}h2{font-size:15px;margin:0 0 9px}p{color:#acbdc8;margin:8px 0}main{display:grid;grid-template-columns:minmax(420px,1fr) minmax(300px,24vw);gap:20px}
+button,select,input,label.button,textarea{align-items:center;background:#182634;border:1px solid #394a5a;border-radius:7px;font:inherit;padding:6px 10px;color:inherit}
+button,select,label.button{cursor:pointer}button:hover,label.button:hover{border-color:#7edbcc}.bar{color:#78dbcb;margin-left:auto}.action{color:#052829;background:#7bdcc1;font-weight:bold}
+input[type=number]{width:90px}input[type=range]{width:100%;padding:8px 0;accent-color:#80d6c9}
+canvas{display:block;max-width:100%;width:100%;aspect-ratio:16/9;border-radius:9px;background:#102334;cursor:crosshair;touch-action:none}
+nav{margin:4px 0 13px}article,aside{min-width:0}aside{background:#101d27;border:1px solid #293b4a;border-radius:12px;padding:15px}
+#list{font-variant-numeric:tabular-nums;max-height:37vh;overflow:auto;margin:5px 0 14px}
+#list div{border-bottom:1px solid #32404a;display:flex;align-items:center;padding:6px 0;font-size:12px}#list span{flex:auto}#list b{color:#7dd3f2;width:32px}
+#list button{padding:2px 9px}strong,code{color:#9de6d6}details{margin:18px 0}summary{cursor:pointer}
+textarea{width:100%;font:13px/1.6 Consolas,monospace;margin:10px 0}
+#note{color:#f8ce88}#file{display:none}input:focus,select:focus,button:focus{outline:2px solid #ffb784}
+@media(max-width:870px){main{grid-template-columns:1fr}}
+</style>
+<header><h1>冰场标定 · 影像控制点</h1>
+<label class="button" for="file">载入已有标定</label><input type="file" id="file" accept=".json">
+<button class="action" id="download">保存 program.json</button></header>
+<main>
+<article>
+<nav><select id="shot" aria-label="镜头"></select><button id="prev">上一帧</button>
+<input id="number" aria-label="帧号" type="number" min="0"><button id="next">下一帧</button>
+<button id="reset">原始构图</button><span id="pixel" class="bar">分析画幅 1920 × 1080</span></nav>
+<canvas id="scene" width="1920" height="1080"></canvas>
+<input aria-label="在镜头内定位" type="range" id="time" step="1" min="0">
+<div class="row"><label for="anchor">标定帧</label><select id="anchor"></select>
+<button id="addFrame">添加当前帧</button><button id="drop">移除空标定帧</button><span id="info" class="bar"></span></div>
+<p id="note" role="status"></p>
+<p>滚轮放大，按住鼠标右键平移。先填右侧三个场地坐标，再单击图像中的对应位置。可用左右方向键逐个采样检查切镜，原片重复画面自动跳过。</p>
+<details><summary>编辑镜头范围、场地尺寸和相机参数</summary>
+<p>调整没有正确检测的切镜，逐项核实尺寸。每段范围包含起始帧，不含终止帧。填写机位中心 <code>center</code> 或焦距 <code>focal_px</code> 可加强约束。改变下方文字后请先应用修改。</p>
+<textarea rows="15" id="json" spellcheck="false"></textarea><button id="apply">应用修改</button> <button id="undo">恢复当前配置</button></details>
+</article>
+<aside><h2>输入场地坐标（米）</h2>
+<p>冰面中心为原点。X 沿长边朝右，Y 从主机位向远端，Z 竖直向上。请先确认镜头范围与几何尺寸。</p>
+<div class="row"><label>X <input type="number" id="X" step=".01"></label><label>Y <input type="number" id="Y" step=".01"></label><label>Z <input type="number" id="Z" value="0" step=".01"></label></div>
+<p id="hint"></p>
+<label><input id="fitK" type="checkbox"> 同时估计本帧径向畸变</label>
+<p>仅在镜头畸变未知、至少有 8 个控制点且中心和边缘都覆盖时使用。若已知畸变，建议用配置中的 k 固定。</p>
+<h2>当前标定帧的对应点</h2><div id="list"></div>
+<h2>标定条件</h2>
+<p>选择分布在画面各处的已知静态地标，避免集中在一条直线上。已知焦距时至少 4 点。未知焦距时至少 6 点。斜视时可尝试仅用冰面地标。接近垂直俯拍时需增加有高度差的点，或给出已知焦距或机位中心。</p>
+<p>固定云台镜头使用 <code>ptz</code>，建议覆盖首尾、变焦和画面模糊区间。移动相机用 <code>moving</code>，标定默认最多间隔 0.24 秒，包含首尾。俯拍时若能清楚跟踪冰面图案，可用 <code>floor</code>，默认最多间隔 2.4 秒（按有效采样率取整）。无法标定的特写用 <code>closeup</code>。</p>
+<p>保存的坐标以 1920 × 1080 像素计。标定文件只下载到本机，请将校对过的文件放回此任务的根目录，再运行 <code>run.py calibrate</code> 检查投影和灵敏度，确认后运行 <code>run.py solve</code>。原片无需上传。</p></aside>
+</main>
+<script src="movie.js"></script>
+<script>
+'use strict';
+let doc=structuredClone(DEFAULTS),vi=0,active=0,subset=[],loaded=-1,serial=0,zoom=1,x0=0,y0=0,drag=null,dirty=false;
+const $=id=>document.getElementById(id),cv=$('scene'),g=cv.getContext('2d');
+const view=()=>doc.views[vi],frame=()=>subset[active],anchor=()=>view()?.anchors?.find(p=>p.frame===frame());
+const limit=(x,m,M)=>Math.min(M,Math.max(x,m)),currentSize=()=>[1920/zoom,1080/zoom];
+const locationAt=ev=>{const b=cv.getBoundingClientRect();return [(ev.clientX-b.left)*1920/b.width,(ev.clientY-b.top)*1080/b.height]};
+const coord=ev=>{const [x,y]=locationAt(ev);return [x0+x/zoom,y0+y/zoom];};
+const options=(el,items)=>el.replaceChildren(...items.map(([v,t])=>new Option(t,v)));
+function message(s){$('note').textContent=s;}
+function updated(){dirty=false;$('json').value=JSON.stringify(doc,null,2);buttons();}
+function ensureClean(){if(dirty)throw Error('请先应用或恢复下方文本配置。');}
+function draw(){
+ const [w,h]=currentSize();x0=limit(x0,0,1920-w);y0=limit(y0,0,1080-h);
+ g.clearRect(0,0,1920,1080);
+ if(loaded!==frame())return;
+ g.drawImage(picture,x0,y0,w,h,0,0,1920,1080);
+ g.font='bold 23px Segoe UI';g.lineJoin='round';g.lineWidth=3;
+ for(const [i,p]of (anchor()?.points||[]).entries()){
+  const x=(p[3]-x0)*zoom,y=(p[4]-y0)*zoom;
+  g.beginPath();g.moveTo(x-15,y);g.lineTo(x+15,y);g.moveTo(x,y-15);g.lineTo(x,y+15);
+  g.strokeStyle='#082339';g.lineWidth=5;g.stroke();g.strokeStyle='#72ebd9';g.lineWidth=2;g.stroke();
+  g.lineWidth=5;g.strokeStyle='#082339';g.strokeText(i+1,x+12,y-12);g.fillStyle='white';g.fillText(i+1,x+12,y-12);
+ }
+}
+let picture;
+function buttons(){
+ const v=view(),a=anchor();
+ $('fitK').checked=!!(a?.estimate_k??v.estimate_k);
+ $('fitK').disabled=!a||!a.points;
+ options($('anchor'),[['','选择标定帧'],...(v.anchors||[]).map(k=>[k.frame,'#'+k.frame+' · '+(k.points?.length||0)+' 点'])]);
+ $('anchor').value=a?.frame??'';
+ $('info').textContent=(a?'标定帧':'查看帧')+'  #'+frame()+'　'+(active+1)+' / '+subset.length;
+ $('hint').textContent=a?'已选中标定帧 #'+a.frame+'，点击影像加入测点。':'先添加当前帧，或切换到已有的标定帧。';
+ $('list').replaceChildren();
+ for(const [i,z] of (a?.points||[]).entries()){
+   const row=document.createElement('div'),num=document.createElement('b'),label=document.createElement('span'),btn=document.createElement('button');
+   num.textContent=i+1;label.textContent=z.slice(0,3).join(', ')+' → '+z.slice(3).join(', ');btn.textContent='移除';
+   btn.onclick=()=>{ensureClean();a.points.splice(i,1);updated();draw()};row.append(num,label,btn);$('list').append(row);
+ }
+}
+function move(k){
+ active=limit(k,0,subset.length-1);const id=frame();const token=++serial;
+ $('number').value=id;$('time').value=active;buttons();draw();
+ const img=new Image();img.onload=()=>{if(token!==serial)return;picture=img;loaded=id;draw()};
+ img.onerror=()=>message('找不到 work/frames 中的帧。请先运行初始化。');
+ img.src='../work/frames/'+String(id).padStart(5,'0')+'.jpg';
+}
+function choose(idx){
+ vi=idx;const v=view(),[lo,hi]=v.range;subset=FRAMES.filter(x=>x>=lo&&x<hi);
+ $('time').max=subset.length-1;$('shot').value=vi;zoom=1;x0=y0=0;move(0);
+}
+function apply(value){
+ if(value.sha256!==DEFAULTS.sha256||!value.generic||!value.views?.length)throw Error('配置与这段影片不符。');
+ let cursor=0;
+ for(const v of value.views){
+   if(cursor!==v.range?.[0]||!FRAMES.includes(cursor)||!(v.range[1]>cursor))throw Error('镜头需连续且从有效采样开始。');
+   cursor=v.range[1];
+   if(!['ptz','moving','floor','static','closeup'].includes(v.type))throw Error('不支持的机位类型。');
+   for(const a of v.anchors||[])if(!FRAMES.includes(a.frame)||a.frame<v.range[0]||a.frame>=cursor)throw Error('检查标定帧范围。');
+ }
+ if(cursor!==DEFAULTS.views.at(-1).range[1])throw Error('末尾镜头未覆盖全部画面。');
+ doc=value;options($('shot'),doc.views.map((v,i)=>[i,(i+1)+' · '+v.id+'　'+v.range[0]+' – '+(v.range[1]-1)]));choose(0);updated();
+}
+function add(){ensureClean();if(view().type==='closeup')throw Error('特写镜头不使用场地标定点。');
+ if(!anchor()){(view().anchors??=[]).push({frame:frame(),points:[]});view().anchors.sort((a,b)=>a.frame-b.frame);updated();}}
+$('shot').onchange=()=>choose(+$('shot').value);
+$('fitK').onchange=()=>{
+ const a=anchor();
+ if(!a||dirty){$('fitK').checked=!!(a?.estimate_k??view().estimate_k);ensureClean();return;}
+ a.estimate_k=$('fitK').checked;updated();
+};
+$('time').oninput=()=>move(+$('time').value);
+$('number').onchange=()=>{const f=+$('number').value;const i=doc.views.findIndex(v=>v.range[0]<=f&&f<v.range[1]);if(i<0)return;
+ if(vi!==i)choose(i);move(subset.findLastIndex(t=>t<=f));};
+$('anchor').onchange=()=>{if($('anchor').value!=='')move(subset.indexOf(+$('anchor').value));};
+$('next').onclick=()=>move(active+1);$('prev').onclick=()=>move(active-1);$('reset').onclick=()=>{zoom=1;draw()};
+$('addFrame').onclick=add;$('drop').onclick=()=>{ensureClean();const a=anchor();if(a&&!a.points?.length&&!a.angles_deg){view().anchors.splice(view().anchors.indexOf(a),1);updated()}};
+window.onkeydown=ev=>{if(['TEXTAREA','INPUT','SELECT'].includes(ev.target.tagName))return;
+ if(['ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();move(active+(ev.key==='ArrowLeft'?-1:1))}};
+cv.oncontextmenu=ev=>ev.preventDefault();
+cv.onwheel=ev=>{ev.preventDefault();const [x,y]=coord(ev),[u,v]=locationAt(ev);zoom=limit(zoom*Math.exp(-ev.deltaY*.002),1,15);x0=x-u/zoom;y0=y-v/zoom;draw()};
+cv.onpointerdown=ev=>{
+ if(ev.button===2||ev.shiftKey){drag={start:locationAt(ev),x:x0,y:y0};cv.setPointerCapture(ev.pointerId);return}
+ if(ev.button!==0||loaded!==frame())return;
+ ensureClean();
+ const xyz=['X','Y','Z'].map(k=>$(k).valueAsNumber);if(!xyz.every(Number.isFinite))throw Error('请先输入完整的 X、Y、Z 坐标。');
+ if(!anchor())throw Error('请先点击“添加当前帧”。');
+ const uv=coord(ev).map(v=>Math.round(v*100)/100);
+ (anchor().points??=[]).push([...xyz,...uv]);updated();draw();message('已添加控制点 #'+anchor().points.length+'。');
+};
+cv.onlostpointercapture=()=>drag=null;
+cv.onpointermove=ev=>{if(drag){const [u,v]=locationAt(ev);x0=drag.x+(drag.start[0]-u)/zoom;y0=drag.y+(drag.start[1]-v)/zoom;draw()}
+ $('pixel').textContent=coord(ev).map(x=>x.toFixed(1)).join(' × ')+' px　'+zoom.toFixed(1)+' 倍';};
+$('file').onchange=async ev=>{try{const file=ev.target.files[0];if(file)apply(JSON.parse((await file.text()).replace(/^\uFEFF/,'')))}catch(err){message(err.message)}};
+$('json').oninput=()=>{dirty=true;message('下方文本配置尚未应用。')};
+$('apply').onclick=()=>{apply(JSON.parse($('json').value));message('文本设置已应用。')};
+$('undo').onclick=()=>{updated();message('已恢复当前配置。')};
+$('download').onclick=()=>{
+ ensureClean();
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));link.download='program.json';link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),12000);message('请将下载的 program.json 放到项目目录中，与 input.mp4 同级。');
+};
+window.onerror=(msg,url,row,col,err)=>{message(err?.message||msg);return true};
+apply(DEFAULTS);
+</script>
+</html>

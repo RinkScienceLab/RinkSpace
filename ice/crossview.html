@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' file: data:;base-uri 'none';form-action 'none'">
+<title>切镜双视角检验 · 花样滑冰</title>
+<link rel="icon" href="../replay/mark.svg">
+<style>
+:root{--bg:#091218;--panel:#101f29;--rule:#29404f;--main:#eef8ff;--muted:#afc6d4;--green:#7de4c4;--blue:#6bd1ff;--orange:#ffb16e;--light:#ffe09f}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);max-width:1570px;color:var(--main);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;padding:0 clamp(13px,4.2vw,72px) 34px}
+a{color:var(--green);text-underline-offset:4px;text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+h1{font-size:clamp(23px,2.5vw,36px);letter-spacing:.025em;line-height:1.22}
+h2{font-size:20px}
+header,nav,.bar,.tools,figcaption,.flex,.layer,.local,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,figcaption,.tools,footer{justify-content:space-between}
+header{height:66px;border-bottom:1px solid var(--rule);font-size:14px}
+header b{border-left:3px solid var(--green);padding-left:11px;letter-spacing:.12em}
+nav{gap:22px}nav a{color:var(--muted)}
+.bar{margin:22px 0 7px}
+p,small,figcaption,footer,dt{color:var(--muted)}
+p{max-width:88em}
+button,select{appearance:auto;font:inherit;color:var(--main);background:#152b39;border:1px solid #345365;border-radius:8px;padding:7px 13px;cursor:pointer}
+select{max-width:100%}
+button[aria-pressed=true]{background:#173e3c;border-color:#65d5b8;color:#94f6d9}
+button:hover,select:hover{border-color:var(--green)}
+:focus-visible{outline:3px solid var(--light);outline-offset:3px}
+#moments{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+#moments button{display:flex;justify-content:center;gap:10px;font-size:14px;flex-wrap:wrap;line-height:1.5}
+#moments b{font-weight:500}
+#moments span{color:var(--muted)}
+.tools{margin:14px 0 10px}
+.layer,.local{gap:6px;font-size:14px}
+.layer button,.local button,.local select{padding:5px 10px;font-size:14px}
+.layer .a{color:var(--blue)}.layer .b{color:var(--orange)}.layer .all{color:var(--green)}
+#lab{display:grid;grid-template-columns:1fr 1fr 1.12fr;gap:12px}
+figure{min-width:0;border:1px solid var(--rule);border-radius:13px;background:var(--panel);overflow:hidden}
+figcaption{flex-wrap:nowrap;padding:11px 14px;font-size:13px;min-height:44px}
+figcaption b{color:var(--main);font-size:14px}
+figcaption a{white-space:nowrap}
+.img{height:clamp(310px,34vw,56vh);min-height:315px;background:#091720}
+.img svg{width:100%;height:100%;display:block;overflow:hidden;user-select:none}
+#space{cursor:grab;touch-action:none}
+#space:active{cursor:grabbing}
+.obs{cursor:crosshair}
+.key{display:flex;align-items:center;gap:8px;min-height:46px;font-size:13px;color:var(--muted);padding:7px 14px;justify-content:space-between}
+.key strong{font-size:15px;color:var(--main)}
+#detail{font-size:14px;margin:10px 0 15px}
+.tip{font-size:13px}
+#readings{margin:22px 0 10px;display:grid;grid-template-columns:minmax(360px,1.6fr) minmax(245px,1fr);gap:28px}
+.tableWrap{overflow:auto;width:100%}
+.tableWrap:focus-visible{outline-offset:1px}
+table{width:100%;font-size:14px;border-collapse:collapse;text-align:right;white-space:nowrap}
+th,td{padding:7px 11px;border-bottom:1px solid var(--rule)}
+th{font-size:13px;color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+td button{border:0;padding:0;background:transparent}
+tbody tr{cursor:pointer}
+tr.chosen,tr:hover{background:#10312f}
+tr.chosen button{color:var(--green)}
+.numbers{background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:16px 19px}
+.numbers h2{font-size:17px;margin-bottom:12px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+dt{font-size:13px}
+dd{font-size:22px;color:var(--green);font-weight:600}
+dd span{color:var(--muted);font-size:14px;font-weight:500}
+.numbers p{font-size:13px;margin-top:8px}
+.note{border-left:2px solid #ba8348;padding:5px 0 5px 15px;font-size:14px;color:#e0c6a8;margin:23px 0 15px}
+details{border-top:1px solid var(--rule);padding:15px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:9px;font-size:14px}
+footer{padding-top:15px;border-top:1px solid var(--rule);font-size:14px}
+@media(min-width:1460px){.img{height:clamp(410px,50vh,590px)}}
+@media(max-width:1100px){body{padding:0 18px 25px}#lab{gap:7px}#moments button{display:block;padding:7px}#moments span{display:block;font-size:12px}figcaption,.key{padding:7px 9px;font-size:12px}figcaption b{font-size:13px}.key strong{font-size:14px}#readings{gap:17px}}
+@media(max-width:850px){#lab{grid-template-columns:1fr 1fr}#lab figure:last-child{grid-column:1/-1}.img{height:clamp(265px,52vw,440px);min-height:0}#space{height:350px}#readings{display:block}.numbers{margin:18px 0}}
+@media(max-width:615px){body{padding:0 12px 24px;font-size:14px}.bar{margin-top:14px}header{gap:7px;height:55px;font-size:13px}nav{gap:10px}header b{letter-spacing:.03em;padding-left:7px}#moments{grid-template-columns:1fr 1fr;gap:5px}#moments button{font-size:13px}.layer button,.local button,.local select{padding:6px 7px;font-size:12px}.tools{gap:7px}.layer,.local{gap:5px}.img{height:57vw}.key,figcaption{align-items:start;flex-direction:column;min-height:58px;gap:2px;padding:7px 9px}#space{height:310px}#lab figure:last-child figcaption,#lab figure:last-child .key{flex-direction:row;align-items:center;min-height:42px}#detail,.tip{font-size:12px}th,td{padding:6px 8px;font-size:13px}}
+</style>
+</head>
+<body>
+<header><b>花样滑冰</b><nav><a href="../start.html">总览</a><a href="../replay/index.html">三维回放</a><a href="analysis.html">分析报告</a></nav></header>
+<main>
+<div class="bar"><h1>换个机位，预测还能对上吗？</h1><a href="crossview.csv" download>下载双向检验数据 ↓</a></div>
+<p>切镜前后各取一段视频，分别恢复三维动作，再投到另一台相机。选择一组推定同时拍下的画面，比较投影与原片上的可见标记。</p>
+<div id="moments" role="group" aria-label="推定同步的画面对"></div>
+<div class="tools">
+<div class="layer" role="group" aria-label="显示的解">
+<button id="before" class="a" aria-pressed="true">● 切前单独解</button><button id="after" class="b" aria-pressed="true">● 切后单独解</button><button id="both" class="all" aria-pressed="false">● 全片联合解</button><button id="bare" aria-pressed="false">只看原片</button>
+</div>
+<div class="local"><label for="landmark">核查点</label><select id="landmark"></select><button id="zoom" aria-pressed="false">放大局部</button><button id="rays" aria-pressed="true">视线</button></div>
+</div>
+<div id="lab">
+<figure>
+<figcaption><b>切镜前 · 主机位</b><a id="go0"></a></figcaption>
+<div class="img" id="img0"></div>
+<div class="key"><span>切后解投到主机位</span><strong id="err0"></strong></div>
+</figure>
+<figure>
+<figcaption><b id="second">切镜后</b><a id="go1"></a></figcaption>
+<div class="img" id="img1"></div>
+<div class="key"><span>切前解投到新机位</span><strong id="err1"></strong></div>
+</figure>
+<figure>
+<figcaption><b>三维对照 · 拖动环绕</b><button id="reset" style="padding:2px 10px">复位</button></figcaption>
+<div class="img" id="space" tabindex="0" role="img" aria-label="三维姿态与交会视线。拖动或用方向键旋转，双击复位"></div>
+<div class="key"><span>两组单独解的点间距</span><strong id="gap"></strong></div>
+</figure>
+</div>
+<p id="detail" aria-live="polite"></p>
+<p class="tip">白色小环是原片判读点，十字圈为当前核查点。右图菱形表示两条视线最近位置的中点。点击画面上的标记或下表切换核查点。颜色表示求解片段，与主回放的左右侧配色含义不同。</p>
+<div id="readings">
+<section style="min-width:0">
+<h2>这一对画面</h2>
+<p class="tip">投影差取原片像素距离。两解间距比较两个单机位三维结果。视线间距取两条标记射线的最短距离。</p>
+<div class="tableWrap" tabindex="0" aria-label="各标记的检验读数">
+<table><thead><tr><th>核查点</th><th>切后 → 前 px</th><th>切前 → 后 px</th><th>两解间距 cm</th><th>视线间距 cm</th></tr></thead><tbody id="records"></tbody></table>
+</div>
+</section>
+<aside class="numbers">
+<h2>汇总 · 4 对画面，28 组标记</h2>
+<p>每个标记双向预测一次。以下为 56 次投影差的中位数。</p>
+<dl id="summary"></dl>
+<p id="offset"></p>
+<p>同机位和全片联合解都使用过目标机位画面。换机位预测只在单独求解结束后查看目标标记。错开一个采样时，仅调换同一切口两个相邻时刻的来源解。</p>
+</aside>
+</div>
+<p class="note">两处切镜共四个推定同步时刻，标记高度相关。四组单独求解共用全片标定、体型先验与时间假设。相机误差、运动模糊、左右侧误判和片段端点效应均会影响差异。没有实测三维真值，不能把这里的数值外推为整段节目的空间精度。</p>
+<details><summary>怎样隔离两侧画面，复核时要注意什么</summary>
+<p id="method"></p>
+<p>训练使用的其他画面仍来自同一场转播。全片相机标定使用背景和场地信息，配对时延依据图像运动推断。两侧共用坐标、曝光假设和关节点名称，单独求解只隔离人体运动输入。标记在全片主要结果冻结后按原片判读。支撑脚与抬起脚沿用该次记录的解剖侧别。头部以两耳中点表示。</p>
+<p>一条像点射线不能单独决定纵深。两条射线通常不严格相交。三维图中只绘制核查点附近的一段射线，网格间隔 25 厘米。视线夹角较小时，几像素偏差就可能让估计的三维中点移动数厘米。两个单独解之间的距离不等于任何一个解相对于真实位置的误差。</p>
+</details>
+</main>
+<footer><a href="validation/crossview.json" download>单独解和试验设置 · JSON</a><a href="validation/overlap_check.json" download>原始配对标记 · JSON</a><a href="../docs/REUSE.md">复算说明</a></footer>
+<script>
+'use strict';
+const data=/*__PACK__*/;
+/*__SCRIPT__*/
+</script>
+</body></html>

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; style-src 'self' file: 'unsafe-inline'; script-src 'self' file:; connect-src 'none'; base-uri 'none'; object-src 'none'">
+<title>花样滑冰 · 三维运动分析</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script defer src="three.min.js"></script>
+<script defer src="data.js"></script>
+<script defer src="core.js"></script>
+<script defer src="variants.js"></script>
+<script defer src="timing.js"></script>
+<script defer src="athlete.js"></script>
+<script defer src="rink.js"></script>
+<script defer src="trails.js"></script>
+<script defer src="stage.js"></script>
+<script defer src="compat.js"></script>
+<script defer src="media.js"></script>
+<script defer src="panel.js"></script>
+<script defer src="strip.js"></script>
+<script defer src="range.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><img src="mark.svg" alt="" width="38" height="38"><h1>花样滑冰<span>运动分析</span></h1></div>
+    <div class="modes tabstrip" role="group" aria-label="画面布局">
+      <button data-mode="model" title="仅显示三维模型"><i data-icon="cube"></i>三维</button>
+      <button data-mode="inset" class="active" title="三维主画面及原片小窗"><i data-icon="pip"></i>画中画</button>
+      <button data-mode="split" title="三维和原片左右并排"><i data-icon="split"></i>并排</button>
+      <button data-mode="fusion" title="按相机参数将模型叠加到原片"><i data-icon="overlay"></i>叠加</button>
+      <button data-mode="source" title="仅显示原片及选中的投影"><i data-icon="video"></i>原片</button>
+    </div>
+    <div class="tools">
+      <button id="help" class="plain" title="操作说明与快捷键　?"><i data-icon="help"></i><span>使用说明</span></button>
+      <button id="files" class="primary"><i data-icon="download"></i><span>分析数据</span></button>
+    </div>
+  </header>
+  <main id="desk">
+    <section id="viewer" class="card" data-mode="inset" aria-label="同步回放">
+      <div id="world">
+        <canvas id="stage" aria-label="三维冰场。拖动旋转视角，滚轮缩放，右键拖动平移。"></canvas>
+        <canvas id="backup" hidden></canvas>
+        <canvas id="altLayer" hidden aria-hidden="true"></canvas>
+        <div id="views" class="floating controls">
+          <button id="chooseView" class="menuButton" aria-expanded="false"><i data-icon="focus"></i><span id="viewName">跟随</span><i data-icon="down"></i></button>
+          <span class="sep"></span>
+          <button data-camera="rink" title="全场　2"><i data-icon="rink"></i><span>全场</span></button>
+          <button data-camera="top" title="近距离俯视　3"><i data-icon="top"></i><span>俯视</span></button>
+          <button data-camera="feet" title="双刀特写　4"><i data-icon="skate"></i><span>双刀</span></button>
+        </div>
+        <div id="viewMenu" class="popover" hidden>
+          <div class="menuTitle">视角</div>
+          <button data-camera="follow"><i data-icon="focus"></i>全身跟随<kbd>1</kbd></button>
+          <button data-camera="rink"><i data-icon="rink"></i>全场轨迹<kbd>2</kbd></button>
+          <button data-camera="top"><i data-icon="top"></i>垂直俯视<kbd>3</kbd></button>
+          <button data-camera="feet"><i data-icon="skate"></i>双刀特写<kbd>4</kbd></button>
+          <button data-camera="left"><b class="left footdot">L</b>隔离左刀<kbd>5</kbd></button>
+          <button data-camera="right"><b class="right footdot">R</b>隔离右刀<kbd>6</kbd></button>
+          <button data-camera="broadcast"><i data-icon="video"></i>转播机位<kbd>7</kbd></button>
+          <button data-camera="side"><i data-icon="side"></i>侧视<kbd>8</kbd></button>
+        </div>
+        <div id="mapWrap" class="floating">
+          <div class="mapHead"><span><i class="statusPoint"></i><span id="mapTitle">全场轨迹</span></span><span id="mapUnits"></span></div>
+          <canvas id="map" title="点击轨迹跳转到对应原片帧。重叠时优先选取离当前时刻最近的点。"></canvas>
+        </div>
+        <div class="navPad floating" id="navPad">
+          <canvas id="compass" width="62" height="62" title="冰场坐标轴"></canvas>
+          <div><button id="zoomIn" title="放大"><i data-icon="plus"></i></button><button id="zoomOut" title="缩小"><i data-icon="minus"></i></button>
+          <button id="reset" title="重置视角　R"><i data-icon="reset"></i></button></div>
+        </div>
+        <div id="speedKey" hidden><span>身体中心 · m/s</span><div><span>0</span><i></i><span id="keyPeak"></span></div></div>
+        <div id="worldNote" hidden></div>
+      </div>
+      <div id="movie">
+        <div id="movieHeader" class="controls" title="拖动标题栏可移动小窗，双击还原">
+          <span id="sourceLabel"><i data-icon="video"></i><span id="cameraLabel">原片</span></span>
+          <span id="syncState"></span>
+          <div class="spacer"></div>
+          <button id="quickBones" title="切换投影骨架　B"><i data-icon="pose"></i></button>
+          <button id="crop" title="在原始画幅、跟随人物、跟随冰刀之间切换"><i data-icon="crop"></i></button>
+          <button id="expandSource" title="放大原片"><i data-icon="expand"></i></button>
+        </div>
+        <div id="film">
+          <canvas id="compare" aria-label="原始转播及三维投影叠加"></canvas>
+          <div id="sourceError" hidden>
+            <span>无法解码原片</span><button id="pickButton">选择原始 MP4 文件</button>
+            <input id="pickVideo" type="file" accept="video/*" hidden>
+          </div>
+          <div id="waitFrame" hidden>原片定位中</div>
+        </div>
+      </div>
+      <div id="stageActions" class="floating controls">
+        <button id="layers" title="模型、轨迹与原片叠加设置" aria-expanded="false"><i data-icon="layers"></i>图层</button>
+        <span class="sep"></span>
+        <button id="fitScreen" title="切换大画面　F"><i data-icon="maximize"></i></button>
+      </div>
+      <div id="variantLabel" hidden>
+        <span id="variantText"></span><button id="variantJump" hidden>跳到示例</button><button id="variantClose" title="关闭对照" aria-label="关闭对照">×</button>
+      </div>
+      <div id="layerMenu" class="popover" hidden>
+        <div class="titleLine"><b>图层设置</b><button class="plain" id="closeLayers"><i data-icon="x"></i></button></div>
+        <div class="menuTitle">三维场景</div>
+        <div class="tabstrip small">
+          <button data-model="figure">人物</button><button data-model="both">人物与骨架</button><button data-model="bones">骨架</button>
+        </div>
+        <label>滑行轨迹<select id="trail"><option value="short">近 3.7 秒双刀</option><option value="centre">身体中心</option><option value="all">全程轨迹</option><option value="off">关闭</option></select></label>
+        <div class="toggles">
+          <label><input type="checkbox" data-option="surface">原片冰面图案</label>
+          <label><input type="checkbox" data-option="grid">米制网格</label>
+          <label><input type="checkbox" data-option="limbs">双色冰刀</label>
+          <label><input type="checkbox" data-option="showArrows">刀轴方向</label>
+          <label><input type="checkbox" data-option="showCentre">中心与速度</label>
+          <label><input type="checkbox" data-option="map">全场小图</label>
+        </div>
+        <div class="menuTitle">转播画面</div>
+        <div class="toggles">
+          <label><input type="checkbox" data-option="sourceBones">投影骨架</label>
+          <label><input type="checkbox" data-option="sourceHands">手部投影</label>
+          <label><input type="checkbox" data-option="sourcePoints">图像检测点</label>
+          <label><input type="checkbox" data-option="sourceOutline">人物轮廓</label>
+          <label><input type="checkbox" data-option="sourceRink">冰面投影</label>
+          <label title="保留刀身方向，显示侧倾角反向后的假想投影"><input type="checkbox" data-option="sourceRoll">反向侧倾假设</label>
+        </div>
+        <label class="variantChoice">对照骨架<select id="variant"><option value="off">关闭</option></select></label>
+        <label>叠加不透明度<input type="range" id="opacity" min="0" max="100" value="94"></label>
+        <label>原片压暗<input type="range" id="shade" min="0" max="80" value="0"></label>
+        <div class="legend"><span class="left">● 左侧</span><span class="right">● 右侧</span><span class="gold">＋ 检测点</span></div>
+      </div>
+      <div id="overlayTools" class="floating controls">
+        <span id="overlayTitle"></span>
+        <button id="filmBones" title="投影骨架　B"><i data-icon="pose"></i></button>
+        <button id="zoomFilm" title="原始画幅或局部放大"><i data-icon="crop"></i></button>
+        <input id="blend" type="range" min="0" max="100" value="60" aria-label="模型不透明度">
+        <button id="hold" title="按住查看原片">按住看原片</button>
+      </div>
+    </section>
+    <aside id="inspector" class="card">
+      <nav class="panelTabs" aria-label="分析面板">
+        <button data-panel="data" class="active"><i data-icon="pulse"></i>实时数据</button>
+        <button data-panel="events"><i data-icon="list"></i>动作</button>
+        <button data-panel="quality"><i data-icon="check"></i>核查</button>
+      </nav>
+      <div id="panels">
+        <div id="dataPanel" class="pane"></div>
+        <div id="eventPanel" class="pane" hidden></div>
+        <div id="qualityPanel" class="pane" hidden></div>
+      </div>
+    </aside>
+  </main>
+  <section id="dock" class="card" aria-label="回放控制与时间轴">
+    <div class="transport">
+      <div class="timeGroup">
+        <button id="editTime" title="输入时间或帧号　G"><span id="clock">00:00.000</span><small id="duration"> / 02:51.500</small></button>
+        <button id="frame" title="定位原片帧　G"></button><span id="repeat" hidden>重复</span>
+      </div>
+      <div class="playGroup">
+        <button id="jumpBack" title="上一动作　Shift + ←"><i data-icon="prev"></i></button>
+        <button id="previous" title="向前一帧　←"><i data-icon="stepBack"></i></button>
+        <button id="play" title="播放 / 暂停　空格"><i data-icon="play"></i></button>
+        <button id="next" title="向后一帧　→"><i data-icon="stepNext"></i></button>
+        <button id="jumpNext" title="下一动作　Shift + →"><i data-icon="next"></i></button>
+        <span class="sep"></span>
+        <select id="rate" aria-label="播放速度" title="播放速度">
+          <option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option>
+          <option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+      </div>
+      <div class="actionGroup">
+        <select id="stepping" title="左右键将使用此步进单位。按住 Alt 临时切换。" aria-label="逐帧单位">
+          <option value="source">原片帧</option><option value="motion">采样帧</option>
+        </select>
+        <span class="sep"></span>
+        <button id="markIn" class="mark" title="设为循环起点　I">A</button>
+        <button id="markOut" class="mark" title="设为循环终点　O">B</button>
+        <button id="loop" title="切换循环　L"><i data-icon="loop"></i></button>
+        <button id="clearLoop" title="清除 A/B 区间" hidden><i data-icon="x"></i></button>
+        <span class="sep"></span>
+        <button id="mute" title="音频开关　M"><i data-icon="mute"></i></button>
+      </div>
+    </div>
+    <div id="graphBar">
+      <div class="metricTitle"><i data-icon="chart"></i>
+        <select id="metric" aria-label="显示指标">
+          <option value="speed">水平速度 · m/s</option><option value="height">中心高度 · m</option>
+          <option value="spin">躯干转速 · rpm</option><option value="knee">屈膝角 · °</option>
+          <option value="roll">接冰侧倾 · °</option><option value="blade">双刀速度 · m/s</option>
+          <option value="air">刀底离冰 · m</option><option value="edge">用刃倾向</option>
+          <option value="quality">影像质量指数</option>
+        </select><span id="cursorValue"></span>
+      </div>
+      <div class="spacer"></div>
+      <div class="key"><span class="jump">跳跃</span><span class="spin">旋转</span><span class="sequence">步法</span><span class="hop">短腾空</span></div>
+      <div class="graphZoom">
+        <button id="interval" title="统计 A/B 区间并导出 CSV　D">区间统计</button>
+        <button id="chartOut" title="缩小时间轴"><i data-icon="minus"></i></button>
+        <button id="chartFull" title="显示全部时长">全程</button>
+        <button id="chartIn" title="放大时间轴"><i data-icon="plus"></i></button>
+      </div>
+    </div>
+    <div id="chartParent">
+      <canvas id="graph"></canvas>
+      <canvas id="cursor" tabindex="0" role="slider" aria-label="按时间定位视频。滚轮缩放，按住 Shift 拖选循环区间。" aria-valuemin="0"></canvas>
+      <div id="bubble" hidden></div>
+    </div>
+  </section>
+</div>
+<video id="video" preload="auto" muted playsinline tabindex="-1" aria-hidden="true"></video>
+<div id="notice" role="status" hidden></div>
+<dialog id="modal"><div id="modalHead"><h2 id="modalTitle"></h2><button id="closeModal" aria-label="关闭对话框"><i data-icon="x"></i></button></div><div id="modalBody"></div></dialog>
+<div id="startup"><img src="mark.svg" alt="" width="52"><b>正在载入三维回放</b><small>请从完整解压后的文件夹打开本页</small><noscript>需启用 JavaScript</noscript></div>
+</body></html>

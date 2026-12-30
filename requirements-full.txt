@@ -1,0 +1,19 @@
+# First install the PyTorch and torchvision builds for the chosen hardware.
+-r requirements-export.txt
+torch==2.9.1
+torchvision==0.24.1
+onnxruntime-gpu==1.23.2
+pillow==12.2.0
+transformers==5.5.4
+tokenizers==0.22.2
+huggingface-hub==1.26.0
+safetensors==0.8.0
+anny==0.6.2
+warp-lang==1.20.0
+trimesh==5.2.2
+einops==0.8.2
+roma==1.8.0
+omegaconf==2.3.1
+requests==2.34.2
+scikit-learn==1.9.0
+tqdm==4.70.0

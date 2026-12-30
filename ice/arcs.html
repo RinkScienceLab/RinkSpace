@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>沿冰刀弧线复核用刃 · 花样滑冰</title>
+<link rel="icon" href="../replay/mark.svg">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#091217;--panel:#0e1f29;--rule:#273f4c;--text:#eaf5ff;--soft:#a9c1cf;--mint:#65ebcc;--gold:#ffbb67;--rose:#ffa3b4}
+body{margin:auto;background:var(--bg);color:var(--text);font:14px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1480px,92%);margin:auto;padding:0 0 38px}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+header,.flex,nav,footer,.tools,label,.caption,.filters{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:19px 0;border-bottom:1px solid var(--rule)}header b{line-height:1.2;border-left:3px solid var(--mint);padding-left:9px}
+nav{gap:24px}nav a{color:var(--text)}
+h1{font-size:clamp(27px,3vw,42px);letter-spacing:-1px;line-height:1.16;margin:24px 0 9px}
+p{margin:6px 0;color:var(--soft)}
+h2,h3{font-size:17px;margin:0;line-height:1.45}h3{font-size:14px}
+small{font-size:12px;color:var(--soft)}
+.metrics,.graphs,.lower{display:grid;grid-template-columns:1fr 1.26fr .92fr;gap:14px}
+.metrics{margin-top:19px;grid-template-columns:repeat(5,1fr);padding:13px 0;border-block:1px solid var(--rule)}
+.metrics>div+div{border-left:1px solid var(--rule);padding-left:18px}
+.metrics b{display:block;font-size:25px;line-height:1.4}.metrics span{color:var(--soft);font-size:13px}
+.metrics .ok,.ok{color:var(--mint)}.rose{color:var(--rose)}.sun{color:var(--gold)}
+.filters{margin:14px 0;justify-content:flex-start;gap:8px}
+.tools{justify-content:flex-start;gap:7px}label{gap:6px;color:var(--soft)}
+input,select,button,.go{font:inherit;font-size:13px;padding:6px 11px;border:1px solid #385262;background:#132935;border-radius:7px;color:inherit;outline-offset:3px}
+input[type=number]{width:88px}
+select,button,.go{cursor:pointer;min-height:35px}select{color:var(--text)}
+button:hover,button.on{border-color:var(--mint);background:#153538;color:var(--mint)}
+button:disabled{opacity:.4}
+.go{display:inline-block;background:var(--mint);color:#071721;border:0;padding:8px 14px;font-weight:700}
+#move{margin-left:auto}#position{text-align:center;min-width:83px;font-size:13px;color:var(--soft)}
+#title{border-bottom:1px solid var(--rule);padding:4px 0 14px;margin-bottom:14px}
+#current{font-size:21px}#note{font-size:14px;color:var(--soft)}
+article{border:1px solid var(--rule);background:var(--panel);border-radius:14px;padding:15px;min-width:0}
+.graphs article{display:flex;flex-direction:column;gap:10px}
+.caption{font-size:12px;color:var(--soft);gap:5px;min-height:30px}.caption b{color:var(--text);font-size:14px}
+.caption button{font-size:12px;min-height:27px;padding:2px 7px}
+canvas{display:block;width:100%;border-radius:7px}
+.field{background:#08161f;overflow:hidden;border-radius:8px;position:relative;margin:0 -5px;flex:1;min-height:282px}
+.field canvas{position:absolute;height:100%;left:0;top:0}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#08161f;color:var(--soft);padding:14px}
+#loading[hidden],.hidden,[hidden]{display:none!important}
+video{position:absolute;top:2px;left:2px;width:2px;height:2px;opacity:.01;pointer-events:none}
+.value{display:grid;grid-template-columns:1fr 1fr;gap:15px 10px}
+.value b{display:block;line-height:1.35;font-size:20px;overflow-wrap:anywhere}
+.rule{border-top:1px solid var(--rule);padding-top:10px}
+#status{font-weight:700;line-height:1.45;font-size:16px}
+#message{font-size:13px}
+#ribbon{height:77px;cursor:crosshair;margin:8px 0 5px;touch-action:pan-y}
+.caption span{white-space:normal}
+.trace{margin-top:14px;padding:10px 15px 5px}
+.lower{grid-template-columns:1.15fr 1fr;margin-top:14px}
+table{font-size:13px;width:100%;border-collapse:collapse}td,th{text-align:right;padding:7px 3px;border-bottom:1px solid var(--rule)}td:first-child,th:first-child{text-align:left}th{font-weight:400;color:var(--soft)}
+#examples{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}#examples button{min-height:29px;padding:4px 8px}
+details{margin:17px 0;padding:16px 0;border-block:1px solid var(--rule)}
+summary{cursor:pointer;font-weight:700}details p{max-width:1020px;margin-top:12px}
+.warning{border-left:2px solid var(--gold);padding-left:12px;color:#ffd5a7;margin:16px 0 6px}
+.muted{color:var(--soft)}.pale{color:#c9e2f3}
+@media(max-width:1130px){.graphs{grid-template-columns:1fr 1.15fr}.graphs>article:last-child{grid-column:1/-1}.value{grid-template-columns:repeat(4,1fr)}#move{margin-left:0}.graphs>article{min-height:0}.field{min-height:275px}}
+@media(max-width:800px){main{width:94%}.metrics b{font-size:21px}.metrics>div+div{padding-left:8px}.metrics span{font-size:12px}.filters{gap:10px}.lower{grid-template-columns:1fr}}
+@media(max-width:650px){.graphs{grid-template-columns:1fr}.graphs>article:last-child{grid-row:1}.metrics{grid-template-columns:repeat(3,1fr);gap:10px}.metrics>div:nth-child(4){padding:0;border:0}.value{grid-template-columns:1fr 1fr}.field{min-height:245px}.value b{font-size:18px}nav{gap:13px}header{font-size:13px}#move{width:100%;justify-content:space-between}label{font-size:12px}.tools{gap:5px}.caption{gap:5px}.graphs,.lower{gap:10px}select,button,input{padding:6px 8px}article{padding:11px}table{font-size:12px}.metrics,.filters,#title{margin-bottom:10px}footer{justify-content:flex-start}#current{font-size:18px}}
+</style>
+<main>
+<header><b>花样滑冰　/　冰刀运动</b><nav><a href="../replay/index.html">三维回放</a><a href="analysis.html">分析报告</a><a href="blade_arcs.csv" download>导出 CSV ↓</a></nav></header>
+<div class="flex"><h1>冰刀转向哪一侧？</h1><a id="watch" class="go" href="../replay/index.html">回到这一帧看双刀 ↗</a></div>
+<p>用刀尾和刀齿的图像中点重算滑行弧线，再与三维鞋刀的侧倾方向对照。各个时间窗相互重叠，按每只刀、每个中心时刻分别统计。</p>
+<div class="metrics" id="totals"></div>
+<div class="filters">
+<label>范围<select id="group"><option value="all">所有接冰采样</option><option value="fit">有弧线</option><option value="compared">可以比较</option><option value="agree">方向相符</option><option value="disagree">方向分歧</option><option value="unclassified">无内外刃结论</option><option value="sensitive">筛选未通过</option><option value="unavailable">窗口不足</option></select></label>
+<label>刀侧<select id="side"><option value="">双侧</option><option value="L">左刀</option><option value="R">右刀</option></select></label>
+<label>偏移试验<select id="bias"><option value="">全部</option><option value="pixel3_ok">±3 px 方向保持</option><option value="pixel6_ok">±6 px 方向保持</option><option value="weak">±6 px 方向改变</option></select></label>
+<div class="tools"><label>原片帧号<input type="number" id="f" min="0" step="1"></label><button id="locate">定位</button></div>
+<div class="tools" id="move"><button id="back">← 上一项</button><span id="position"></span><button id="next">下一项 →</button></div>
+</div>
+<div class="flex" id="title"><div><b id="current"></b>　<span id="note"></span></div><span id="status"></span></div>
+<div class="graphs">
+<article>
+<div class="caption"><b>原片局部</b><button id="overlay" aria-pressed="true">隐藏标记</button></div>
+<div class="field"><video id="film" muted playsinline preload="auto" src="../input.mp4"></video><canvas id="photo" aria-label="原片中的刀端预测与投影"></canvas><span id="loading">定位原片…</span></div>
+<div class="caption"><span class="sun">● 刀端检测</span><span class="ok">━ 三维回投</span><span style="color:#ff97c5">＋ 抽帧预测</span></div>
+</article>
+<article>
+<div class="caption"><b>冰面俯视</b><button id="raw" aria-pressed="true">隐藏检测点</button><button id="basis" aria-pressed="true">切换至场地方向</button></div>
+<div class="field"><canvas id="curve" aria-label="在冰面上从影像恢复的弧线、原三维刀轨及运动方向"></canvas></div>
+<div class="caption"><span class="sun">● 反投影　━ 弧线</span><span class="ok">┄ 三维刀轨</span><span id="direction"></span></div>
+</article>
+<article>
+<div id="facts" class="value"></div>
+<div id="message" class="rule"></div>
+<small id="quality"></small>
+</article>
+</div>
+<article class="trace">
+<div class="caption"><b>全程接冰时刻</b><span>点击时间条查看对应刀侧，当前筛选会重置</span><span class="ok">■ 相符</span><span class="rose">■ 分歧</span><span style="color:#a9b8fc">■ 可算弧线，缺少刃向</span><span>■ 其他接冰</span></div>
+<canvas id="ribbon" aria-label="按原片时刻排列的左刀与右刀状态"></canvas>
+</article>
+<div class="lower">
+<article>
+<h2>改变拟合条件</h2>
+<p id="window"></p>
+<table><thead><tr><th>试验</th><th>相对行进方向的弯曲量</th><th>方向保持</th></tr></thead><tbody id="cases"></tbody></table>
+<p><small>正值向行进方向左侧弯，负值向右弯。数值按厘米计，各窗口的跨度不同。方向保持要求弯曲与前后滑方向的符号都不变。</small></p>
+</article>
+<article>
+<h2>逐项复核分歧</h2>
+<p id="caveat"></p><div id="examples"></div>
+<h3 class="rule">用相邻画面预测中央一帧</h3><p id="blind"></p>
+</article>
+</div>
+<p class="warning">弧线方向与实际压刃并非一一对应。侧滑、蹬冰、双脚同时接冰、局部转向和拍摄误差都可能造成分歧。没有力或刃口接触测量。</p>
+<details><summary>计算方法与筛选条件</summary>
+<p id="method"></p>
+<p>只用原始刀端中点作曲线拟合。以中央时刻为零点，拟合冰面上的匀加速度短段，用各自的相机和帧时刻计算图像误差，降低偏离较远的点的权重。刀尾指向刀齿的图像方向与投影速度比较，用来判别前后滑。左刀向前时向左弯为外侧，向后时相反。右刀的对应关系反过来。</p>
+<p>筛选会排除慢速、急停、前后滑难辨、图像残差偏大和弯曲太小的短段。中心速度至少 1 米/秒，拟合段内各采样至少 0.6 米/秒。可见弯曲至少 2 像素且不低于中点投影残差中位数。对照较短和较长时间窗、逐次删除一幅图像，并把假设高度在中心或两端抬高 12 毫米。通过这些试验的方向再与主解对照。±3 和 ±6 像素偏移单独提供，模拟随时间弯曲的检测偏差。</p>
+<p>使用相同的相机、时间、接冰区间和左右脚关联。全片三维解参与图像点归属判断，局部曲线回归不读取关节位置、刀向和侧倾。相符率只描述这些选中短段的内部一致性，不能作为准确率。相邻时刻会反复使用相同画面。弯曲量是两端弦的中点相对中央点沿左法线的位移。曲率半径指局部切圆，短弧不必沿该圆一直运动。</p>
+</details>
+<footer><a href="blade_arcs.csv" download>逐刀数据 CSV ↓</a><a href="blade_proposals.npz" download>刀端检测 NPZ ↓</a><a href="validation/arcs.json">汇总与误差 JSON</a><a href="../examples/blade_arcs.py" download>复算程序 Python ↓</a></footer>
+</main>
+<script>const D=/*PACK*/;</script><script>/*APP*/</script>
+</html>
