@@ -42,7 +42,7 @@ flowchart LR
 - **三级时钟与跨镜头曝光追踪（`ice/timeline.py`、`ice/clocking.py`）。** 显示帧 `f`（容器 PTS，含转播重复画面）经 `source_to_view[f]` 映射到去重物理曝光 `j`，再经 `view_to_capture[j]` 映射到等距采集时刻 `u`。原生 50 fps 片源按 50 Hz（20 ms）求解，每 6 帧含 1 个重复帧的 30 fps 片源按 25 Hz（40 ms）求解。切镜重叠处完整保留同一 `u` 关联的全部 `ExposureRecord`（`Clock.exposures_for_u(u)`）；缺失曝光的采集时刻以显式哨兵值 `primary_source[u] == -1` 标记，并由 `safe_index` 阻断负索引误读末帧。回放始终按原片 PTS 定位。
 - **场馆标定与统一相机模型（`ice/camera_model.py`、`ice/batch/`）。** 同一场馆的节目共用圆角冰场、围板上沿标高和相机标定。`CameraModel` 在同一套 NumPy 与 PyTorch 可微接口下支持三类转播相机：固定光心云台（`legacy_ptz`）、逐曝光光心/旋转加偏心主点与二阶径向畸变并区分冰面接触 `ice_xy` 与冰下印刷折射 `backproject_print` 的场馆相机（`chongqing_sp26`，且显式拦截场边诊断机位进入单目人体拟合），以及带逐行读出时延 `dt` 与单次 `dt * velocity` 运动补偿的卷帘快门相机（`ankara_zf6pub`）。赛事公告中的 60 × 30 米名义尺寸仅作先验，平差后的尺寸仍是条件估计。
 - **同人同期身体一致性与鞋刀装备解耦（`ice/binding.py`、`ice/rig.py`）。** 人体比例（`body_scale`、`segments_m`）与冰靴冰刀几何（`gear_scale`、`gear_m`、`boot_dimensions_m`、`boot_sections_m`）完全分离。多套节目可共享分节骨长池（`annotations/segment_pool.json`），或通过 `ice-project.json` 的 `entity_binding` 显式绑定实体档案（`rinkscience.entity_binding/1.1`）：求解器以精确可微正向运动学固定同人同期的刚性体段长度（保留肩带、骨盆三维朝向以及脊柱、颈部生理活动度），独立绑定鞋刀几何（禁止回退为体型比例缩放，并阻止已建档选手无绑定隐式重估），隔离服装与靴面外观，并在中间缓存与 `results/result_binding_ref.json` 中写入加密溯源摘要。
-- **实测样本、模型推断与研究取数边界。** 特写续接（`capture_flags & 65536`）和缺失曝光补间（`capture_flags & 8192`）的 `camera_count == 0`，仅用于在 `display_window` 内维持连续三维展示（`pose_available`），不进入任何统计。`capture_ok & (camera_count > 0)` 只是必要前提，不能单独授权逐量研究取数：`pose.npz`、`capture.csv`、`body.csv`、`skates.csv`、`hands.csv`、`events.json`、`summary.metrics` 与 `motion.*` 属于完整模型重建与回放诊断。对附带 `schema.research` 的公开研究数据包，研究输出须按 `research_selection.csv` 各量的 `use_<量> == 1` 读取配套数值列（`0` 时读取 `why_<量>` 并记为空值 `null`，禁止拿原始姿态数组、`velocity_screen`、`*_glide_screen`、`0` 或相邻帧补作有效研究值），事件间隔只采用 `validation/selection.json` 之 `interval_evidence` 中 `use_interval` 为真且 `elapsed_s` 有值的项目。切勿按原片帧序 `f` 直接差分，切勿跨缺口拼接求差，切勿据全片回放诊断计算研究用刃比例、滑移或受力。
+- **实测样本、模型推断与研究取数边界。** 特写续接（`capture_flags & 65536`）和缺失曝光补间（`capture_flags & 8192`）的 `camera_count == 0`，仅用于在 `display_window` 内维持连续三维展示（`pose_available`），不进入任何统计。`capture_ok & (camera_count > 0)` 只是必要前提，不能单独授权逐量研究取数：`pose.npz`、`capture.csv`、`body.csv`、`skates.csv`、`hands.csv`、`events.json`、`summary.metrics` 与 `motion.*` 属于完整模型重建与回放诊断。公开研究数据包在取数前必须先校验绑定摘要：通过 `schema.research` 或 `schema.research_scope` 绑定的数据包按 `research_selection.csv` 各量的 `use_<量> == 1` 读取配套数值列（`0` 时读取 `why_<量>` 并记为空值 `null`，禁止拿原始姿态数组、`velocity_screen`、`*_glide_screen`、`0` 或相邻帧补作有效研究值），事件间隔仅在 `validation/selection.json` 之 `interval_evidence` 中 `use_interval` / `use_statistic` 为真且 `elapsed_s` 有值时作测时采用（`use_statistic == false` 的区间列表仅作事件定位）；通过 `validation/research_usage.json` 绑定的数据包校验节目、版本及运动、筛选表、定义、`research_{values,runs,events}.csv` 六项摘要，按 `u` 读取 `validation/research_values.csv` 并结合 `map_value_to_screen` 仅返回已放行且非空的值，保留连续区间与完整覆盖事件各自用途而不新增汇总统计。绑定缺失、冲突或摘要不符一律拒绝，不退回旧格式或回放诊断。切勿按原片帧序 `f` 直接差分，切勿跨缺口拼接求差，切勿据全片回放诊断计算研究用刃比例、滑移或受力。
 
 详见 [docs/V2.zh-CN.md](docs/V2.zh-CN.md)（v2 与原生绑定规则）和 [docs/METHODS.zh-CN.md](docs/METHODS.zh-CN.md)（方法与数据字典）。
 
@@ -65,9 +65,9 @@ flowchart LR
 
 | 文件 | 内容 |
 |---|---|
-| `pose.npz`、`schema.json` | 全部数组及其轴、单位、枚举、标志位、掩码、`camera_model`、`boot_dimensions_m`、`boot_sections_m`、可选 `entity_binding` 及 `research` 摘要绑定（`schema.json` 中 `"version": 2`） |
-| `research_selection.csv`、`validation/selection.json` | 逐量研究准入（`use_<量>`、`why_<量>`）、配套开放数值列及 `interval_evidence` 画面间隔证据（`use_interval`、`elapsed_s`、`sensitivity_s`），由 `schema.research` 绑定 SHA-256 |
-| `summary.json`、`events.json` | 来源与相机元数据、`body_scale`、绑定人体/鞋刀模型（`entity_binding` 或 `body_model` / `gear_scale`）、完整模型诊断汇总与动作窗口 |
+| `pose.npz`、`schema.json` | 全部数组及其轴、单位、枚举、标志位、掩码、`camera_model`、`boot_dimensions_m`、`boot_sections_m`、可选 `entity_binding` 及 `research` / `research_scope` 摘要绑定（`schema.json` 中 `"version": 2`） |
+| `research_selection.csv`、`validation/selection.json` | 逐量研究准入（`use_<量>`、`why_<量>` 或 `map_value_to_screen` 筛选标记）、配套开放数值列（或由 `validation/research_usage.json` 绑定的 `validation/research_{values,runs,events}.csv`）及 `interval_evidence` |
+| `summary.json`、`events.json` | 来源与相机元数据、`body_scale`、绑定人体/鞋刀模型（`entity_binding` 或 `body_model` / `gear_scale`）、完整模型诊断汇总、动作窗口及可选核准步法表绑定 `steps.approved_footwork_table`（`footwork/events.json`） |
 | `result_binding_ref.json` | 本地构建启用原生实体绑定时写出的溯源清单（`rinkscience.result_binding_ref/1.0`），将身体、鞋刀与外观哈希绑定至 `pose.npz`、`schema.json`、`summary.json` 和 `events.json`（含本机 `results_dir` 路径，保持在公开下载包之外） |
 | `source_frames.csv`、`cameras.csv`、`capture.csv` | 分别按 `f`、`j`、`u` 每行一项（完整模型诊断表） |
 | `body.csv`、`hands.csv`、`skates.csv` | 身体点、手部点和每只冰刀几何的世界坐标（米，完整模型诊断表） |
@@ -77,7 +77,17 @@ flowchart LR
 
 坐标以米计，采用右手冰场坐标系：原点为冰场几何中心在冰面上的投影，+X 沿长边指向主机位画面右方，+Y 指向主机位远端，+Z 向上。glTF 文件使用 `(X, Z, −Y)`。
 
-针对官网研究 ZIP 解压得到的 `<unzipped>/results` 目录，最小研究取数示例如下（仅需 Python 3.11 和 NumPy：按曝光时钟映射 `f → j → u`，核对 `schema.research` 版本一致，未开放项返回 `None`）：
+针对官网研究 ZIP 解压得到的 `<unzipped>/results` 目录，可直接运行通用 CLI [`examples/analyze.py`](examples/analyze.py)（按包内实际结构自动识别并校验 `schema.research`、`schema.research_scope` 或 `validation/research_usage.json`，沿曝光时钟 `f → j → u` 取数，适用于金书贤 `jin-shuxian-ankara-2026-sp`、王一涵 `wang-yihan-chongqing-2026-sp` 与 Hana Bath `bath-hana-chongqing-2026-fs` 三套正式研究包；下以首发节目 `jin-shuxian-ankara-2026-sp`、运动版本 `2e2e64dde820` 为例）：
+
+```powershell
+python examples/analyze.py --results <unzipped>/results --frame 450
+python examples/analyze.py --results <unzipped>/results --frame 5748
+```
+
+- `--frame 450`（`f=450 → u=450`，`9.00 s`）：`research.sample` 中平面速度（`speed_mps = 0.4736703`）与右膝屈角（`R_knee_deg = 5.3367457`）开放可用，左膝未开放返回空值（`L_knee_deg = null`，`why = ["control"]`）。
+- `--frame 5748`（`f=5748 → u=5753`，`pts_s = 114.96 s`，`motion_s = 115.06 s`）：平面速度（`why = ["cut", "window", "shot"]`）与右膝屈角（`why = ["cut", "hidden", "board", "proposals"]`）在 `research.sample` 中均返回 `null`；原始模型数值（`0.6769 m/s`、`26.82°`）仅保留在 `diagnostics.sample_raw_model` 供重建与回放诊断。
+
+手写 Python 最小取数示例（仅需 Python 3.11 和 NumPy——**本例仅适用于金书贤 `jin-shuxian-ankara-2026-sp`（`2e2e64dde820`）的 50 Hz、`schema.research` 及字典式 `interval_evidence`**；王一涵 `wang-yihan-chongqing-2026-sp`（`schema.research_scope`）与 Hana Bath `bath-hana-chongqing-2026-fs`（`validation/research_usage.json`）请直接使用上方通用 CLI [`examples/analyze.py`](examples/analyze.py)）：
 
 ```python
 import csv
@@ -114,16 +124,6 @@ intervals = [
 ]
 ```
 
-也可直接对解压后的 `<unzipped>/results` 运行 [`examples/analyze.py`](examples/analyze.py)（以首发节目 `jin-shuxian-ankara-2026-sp`、运动版本 `2e2e64dde820` 为例）：
-
-```powershell
-python examples/analyze.py --results <unzipped>/results --frame 450
-python examples/analyze.py --results <unzipped>/results --frame 5748
-```
-
-- `--frame 450`（`f=450 → u=450`，`9.00 s`）：`research.sample` 中平面速度（`speed_mps = 0.4736703`）与右膝屈角（`R_knee_deg = 5.3367457`）开放可用，左膝未开放返回空值（`L_knee_deg = null`，`why = ["control"]`）。
-- `--frame 5748`（`f=5748 → u=5753`，`pts_s = 114.96 s`，`motion_s = 115.06 s`）：平面速度（`why = ["cut", "window", "shot"]`）与右膝屈角（`why = ["cut", "hidden", "board", "proposals"]`）在 `research.sample` 中均返回 `null`；原始模型数值（`0.6769 m/s`、`26.82°`）仅保留在 `diagnostics.sample_raw_model` 供重建与回放诊断。
-
 ## 离线查看
 
 在本机建好节目库后（`python run.py batch index`），用桌面 Chrome 或 Edge 打开 `library/index.html`，无需服务器。每套节目可选原片与模型并排、投影叠加或自由三维视角；`results/validation/visual/index.html` 提供逐帧对照图板。回放只在使用者自行提供本地视频时播放原片。本仓库与网站均不托管比赛视频。
@@ -135,9 +135,9 @@ python examples/analyze.py --results <unzipped>/results --frame 5748
   - 干净检出上的 80 条合成刀痕几何检验：`python -c "from tests.arc_numeric import synthetic; synthetic()"`
 - **轻量导出环境命令行与离线验收（`pip install -r requirements-export.txt`，无需 PyTorch）：**
   - 命令行入口帮助检查（`run.py` 注册 `ice.batch.cli` 子命令时导入 `numpy` 与 `cv2`）：`python run.py --help` 与 `python run.py batch --help`
-  - 在已构建或已解压项目的可写副本上复核导出数组、表格、相机重投影、刚性体段与鞋刀几何、`schema.research` 筛选表防误配绑定及 C3D/TRC/GLB 交换文件（`verify` 会在副本内写出 `results/validation/invariants.json`）：`python run.py verify <unzipped_copy>`（调用 `python -m tests.dataset --require-c3d`；同环境可另行运行 `python -m tests.scene` 与双项目对比 `python -m tests.repeat`）。
+  - 在已构建或已解压项目的可写副本上复核导出数组、表格、相机重投影、刚性体段与鞋刀几何、研究取数绑定（`schema.research`、`schema.research_scope` 或 `validation/research_usage.json`）、可选核准步法表（`footwork/events.json`）及 C3D/TRC/GLB 交换文件（含 `Tracked athlete` 父节点动画变换）（`verify` 会在副本内写出 `results/validation/invariants.json`）：`python run.py verify <unzipped_copy>`（调用 `python -m tests.dataset --require-c3d`；同环境可另行运行 `python -m tests.scene` 与双项目对比 `python -m tests.repeat`）。
 - **公开引擎可直接离线复核的范围与外部依赖边界：**
-  - *凭公开 `results/` 解压目录即可直接复核：* `f → j → u` 时钟映射、`schema.research` 摘要与逐行 `pose_sha12` 防误配绑定、`use_*/why_*` 与 `use_interval` 筛选一致性、三类相机重投影（`legacy_ptz`、`chongqing_sp26`、卷帘快门 `ankara_zf6pub`）、绑定刚性分节与鞋刀尺寸不变量、场地/围板边界以及 TRC/C3D/GLB 子帧网格净空。
+  - *凭公开 `results/` 解压目录即可直接复核：* `f → j → u` 时钟映射、研究摘要与逐行 `pose_sha12` 防误配绑定（`schema.research`、`schema.research_scope` 或 `validation/research_usage.json` 配套 `research_values.csv`）、逐量筛选与区间/事件规则、核准步法表绑定（`footwork/events.json`）、三类相机重投影（`legacy_ptz`、`chongqing_sp26`、卷帘快门 `ankara_zf6pub`）、绑定刚性分节与鞋刀尺寸不变量、场地/围板边界以及 TRC/C3D/GLB 世界坐标变换与子帧网格净空。
   - *依赖未分发资料或单套节目专门研究的部分：* `run.py refresh` 依赖本地求解缓存 `work/` 与 PyTorch；从视频求解依赖使用者合法持有的比赛原片、`model-lock.json` 列出的 13 项第三方模型与外置自训刀端权重 `weights/blade_full_{124,329,647}.pt`；复现某套正式发布节目（如 `jin-shuxian-ankara-2026-sp`、`2e2e64dde820`）还依赖该场馆卷帘快门相机标定、同人同期身体与装备绑定档案、本片首尾续接与边界复核、逐量排除准则审计以及网站侧中立人偶显示转换器（不在本引擎仓内）。
 - **离线 CPU 单元测试、合成相机检验与冻结状态重导出 `refresh`（需 PyTorch，可直接复用 [docs/REUSE.zh-CN.md](docs/REUSE.zh-CN.md) 第 3 节已验的完整环境）：**
   - 干净检出离线 CPU 单元测试与合成相机标定检查（无需媒体或任何模型权重；`ice.camera_model` 与原生绑定/自动求导测试需导入 `torch`）：`python -m unittest discover`、`python -m tests.planar`、`python -m tests.radial`

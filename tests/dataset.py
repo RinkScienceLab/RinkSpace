@@ -550,7 +550,13 @@ def check(path='results',source='input.mp4',require_c3d=False):
             # The fingertips may reach over the boards to rest on the rail.
             assert np.max(distance[below], initial=0.) < 1.e-5, key
     checked=0
-    for record in events['flights']+events['spins']+events['glides']+events['steps']['candidates']:
+    steps_meta=events['steps']
+    assert isinstance(steps_meta,dict),'events.steps must be a dictionary'
+    has_step_candidates='candidates' in steps_meta
+    has_approved_footwork='approved_footwork_table' in steps_meta
+    assert has_step_candidates or has_approved_footwork,'events.steps requires candidates or approved_footwork_table'
+    step_candidates=steps_meta['candidates'] if has_step_candidates else []
+    for record in events['flights']+events['spins']+events['glides']+step_candidates:
         x,y=record['u0'],record['u1']
         assert 0<=x<=record['u']<=y<U
         assert abs((y-x)/m['rate_hz']-record['duration_s'])<1.e-6
@@ -561,13 +567,41 @@ def check(path='results',source='input.mp4',require_c3d=False):
             flight_support(A,record['category'],x,y)
         checked+=1
     out['event_rows']=checked
+    def _safe_in_root(rel):
+        assert isinstance(rel,str) and rel,rel
+        rp=Path(rel)
+        assert not rp.is_absolute() and '..' not in rp.parts and len(rp.parts)>0,rel
+        root_res=root.resolve()
+        target=(root/rp).resolve()
+        assert target.is_relative_to(root_res) and target!=root_res,rel
+        return root/rp
+    def _sha256_file(p):
+        with open(p,'rb') as fh:return hashlib.file_digest(fh,'sha256').hexdigest()
+    def _programme_id():
+        ids=[]
+        if isinstance(schema.get('entity_binding'),dict) and schema['entity_binding'].get('programme_id'):
+            ids.append(schema['entity_binding']['programme_id'])
+        if isinstance(schema.get('cq_resolution'),dict) and schema['cq_resolution'].get('programme'):
+            ids.append(schema['cq_resolution']['programme'])
+        if summary.get('programme'):ids.append(summary['programme'])
+        if isinstance(summary.get('entity_binding'),dict) and summary['entity_binding'].get('programme_id'):
+            ids.append(summary['entity_binding']['programme_id'])
+        if not ids:return None
+        assert len(set(ids))==1,ids
+        return str(ids[0])
     def rows(filename):
         with (root/(filename+'.csv')).open('r',encoding='utf-8-sig',newline='') as f:
             yield from csv.DictReader(f)
     counts={}
     clock=np.full(U,np.nan)
-    for name,n in [('capture',U),('body',U),('hands',2*U),('skates',2*U),('source_frames',F),('cameras',J),('jumps',len(events['flights'])),
-            ('spins',len(events['spins'])),('steps',len(events['steps']['candidates'])),('glides',len(events['glides']))]:
+    csv_specs=[('capture',U),('body',U),('hands',2*U),('skates',2*U),('source_frames',F),('cameras',J),
+               ('jumps',len(events['flights'])),('spins',len(events['spins']))]
+    if has_step_candidates:
+        csv_specs.append(('steps',len(step_candidates)))
+    else:
+        assert not (root/'steps.csv').exists(),'Unexpected steps.csv without steps.candidates'
+    csv_specs.append(('glides',len(events['glides'])))
+    for name,n in csv_specs:
         count=0
         for r in rows(name):
             if name=='source_frames':
@@ -610,38 +644,195 @@ def check(path='results',source='input.mp4',require_c3d=False):
         worst=max(errors,default=0.)
         assert worst<1.1e-7
         out['timing']['max_reference_turn_difference']=float(worst)
-    if (root/'research_selection.csv').exists() or 'research' in schema:
-        rmeta=schema.get('research')
+    if has_approved_footwork:
+        fw_rel=steps_meta['approved_footwork_table']
+        fw_expected_sha=steps_meta.get('approved_footwork_sha256')
+        assert isinstance(fw_expected_sha,str) and len(fw_expected_sha)==64,'Missing or invalid approved_footwork_sha256'
+        fw_file=_safe_in_root(fw_rel)
+        assert fw_file.is_file(),f'Missing approved footwork table: {fw_rel}'
+        fw_sha256=_sha256_file(fw_file)
+        assert fw_sha256==fw_expected_sha,(fw_sha256,fw_expected_sha)
+        seq_meta=steps_meta.get('sequence')
+        assert isinstance(seq_meta,dict),'events.steps.sequence must be a dictionary'
+        assert 0<=seq_meta['u0']<=seq_meta['u']<=seq_meta['u1']<U
+        assert abs((seq_meta['u1']-seq_meta['u0'])/m['rate_hz']-seq_meta['duration_s'])<1.e-6
+        for name in ('start','end','focus'):
+            ix=seq_meta[name+'_frame']
+            assert 0<=ix<F and abs(A['pts'][ix]-seq_meta[name+'_pts_s'])<1.e-5
+        if isinstance(summary.get('step_window'),dict):
+            sw=summary['step_window']
+            if 'approved_footwork_table' in sw or 'approved_footwork_sha256' in sw:
+                assert sw.get('approved_footwork_table')==fw_rel
+                assert sw.get('approved_footwork_sha256')==fw_sha256
+            assert [sw['u0'],sw['u1']]==[seq_meta['u0'],seq_meta['u1']]
+        fw_doc=json.loads(fw_file.read_text(encoding='utf-8-sig'))
+        assert isinstance(fw_doc,dict) and isinstance(fw_doc.get('events'),list) and len(fw_doc['events'])>0
+        prog_id=_programme_id()
+        if 'programme' in fw_doc and prog_id is not None:
+            assert fw_doc['programme']==prog_id,(fw_doc['programme'],prog_id)
+        if 'version' in fw_doc:
+            assert isinstance(fw_doc['version'],str) and len(fw_doc['version'])>=6 and pose_sha256.startswith(fw_doc['version'])
+        sb=fw_doc.get('source_binding')
+        assert isinstance(sb,dict) and sb,'Missing source_binding in approved footwork table'
+        if 'source_result_sha256' in sb:assert sb['source_result_sha256']==pose_sha256
+        if 'source_sha256' in sb:assert sb['source_sha256']==schema['source_sha256']
+        if 'motion_hz' in sb:assert float(sb['motion_hz'])==float(schema['uniform_hz'])
+        if 'step_window_u' in sb:assert sb['step_window_u']==[seq_meta['u0'],seq_meta['u1']]
+        if 'source_frames_sha256' in sb:assert sb['source_frames_sha256']==_sha256_file(root/'source_frames.csv')
+        if 'skates_sha256' in sb:assert sb['skates_sha256']==_sha256_file(root/'skates.csv')
+        if 'filters_sha256' in sb and (root/'research_selection.csv').is_file():
+            assert sb['filters_sha256']==_sha256_file(root/'research_selection.csv')
+        media_meta=((schema.get('camera_model') or {}).get('media') or {})
+        src_offset=sb.get('source_frame_offset')
+        if src_offset is not None and 'source_frame_interval' in media_meta:
+            assert int(src_offset)==int(media_meta['source_frame_interval'][0])
+        disp_u0=schema['display_window']['u'][0] if schema.get('display_window') else None
+        main_cnt=basic_cnt=obs_cnt=0
+        for rec in fw_doc['events']:
+            assert isinstance(rec,dict)
+            for req_k in ('identity','kind','layer','foot','direction','start_u','u','end_u',
+                          'start_frame','frame','end_frame','duration_s','in_registered_step_sequence',
+                          'execution','track_reading','video_reading'):
+                assert req_k in rec,req_k
+            assert rec['layer'] in ('main','basic','observation'),rec['layer']
+            assert isinstance(rec['in_registered_step_sequence'],bool)
+            assert isinstance(rec['execution'],dict) and 'grade' in rec['execution']
+            assert isinstance(rec['track_reading'],dict) and 'status' in rec['track_reading']
+            assert isinstance(rec['video_reading'],dict) and 'status' in rec['video_reading']
+            su,umid,eu=int(rec['start_u']),int(rec['u']),int(rec['end_u'])
+            sf,fmid,ef=int(rec['start_frame']),int(rec['frame']),int(rec['end_frame'])
+            assert 0<=su<=umid<=eu<U,(su,umid,eu)
+            assert 0<=sf<=fmid<=ef<F,(sf,fmid,ef)
+            assert int(u[j[sf]])==su and int(u[j[fmid]])==umid and int(u[j[ef]])==eu
+            assert abs((eu-su)/m['rate_hz']-float(rec['duration_s']))<1.e-6
+            if disp_u0 is not None:
+                assert abs(float(rec['t_start_s'])-(su-disp_u0)/m['rate_hz'])<1.e-6
+                assert abs(float(rec['t_prog_s'])-(umid-disp_u0)/m['rate_hz'])<1.e-6
+                assert abs(float(rec['t_end_s'])-(eu-disp_u0)/m['rate_hz'])<1.e-6
+            if src_offset is not None:
+                off=int(src_offset)
+                assert int(rec['start_source_frame'])==sf+off
+                assert int(rec['source_frame'])==fmid+off
+                assert int(rec['end_source_frame'])==ef+off
+            if 'start_pts' in rec and 'source_pts' in rec and 'end_pts' in rec:
+                assert rec['start_pts']<=rec['source_pts']<=rec['end_pts']
+            if rec['in_registered_step_sequence']:
+                assert seq_meta['u0']<=su and eu<=seq_meta['u1']
+            if rec.get('speed_kmh') is not None:
+                assert np.isfinite(float(rec['speed_kmh'])) and float(rec['speed_kmh'])>=0.
+            if rec.get('xy_m') is not None:
+                assert len(rec['xy_m'])==2 and np.isfinite(rec['xy_m']).all()
+            is_obs=bool(rec.get('review_only')) or rec['identity']=='observation' or rec['layer']=='observation'
+            if is_obs:
+                assert rec['identity']=='observation'
+                assert isinstance(rec.get('observation_zh'),str) and rec['observation_zh']
+                assert isinstance(rec.get('observation_en'),str) and rec['observation_en']
+                obs_cnt+=1
+            elif rec['layer']=='basic':
+                assert bool(rec.get('is_basic_step')) is True
+                basic_cnt+=1
+            else:
+                assert bool(rec.get('is_basic_step')) is False
+                main_cnt+=1
+        for seq_key in ('one_foot_sequences','all_one_foot_sequences'):
+            for item in fw_doc.get(seq_key,[]):
+                u0_s,u1_s=int(item['u_range'][0]),int(item['u_range'][1])
+                assert 0<=u0_s<=u1_s<U
+                assert item['start_pts']<=item['source_pts'][0]<=item['source_pts'][1]<=item['end_pts']
+                if item.get('mean_kmh') is not None:
+                    assert np.isfinite(float(item['mean_kmh'])) and float(item['mean_kmh'])>=0.
+        counts['approved_footwork']=len(fw_doc['events'])
+        out['approved_footwork']=dict(
+            table=fw_rel,sha256=fw_sha256,total=len(fw_doc['events']),
+            main=main_cnt,basic=basic_cnt,observation=obs_cnt)
+    legacy_sel_cols={
+        'u','seconds','primary_source','flags','camera_count','observed',
+        'single_view_clear_of_cut','full_velocity_window','pose_screen',
+        'velocity_screen','reviewed_support',
+        *(f'{s}_{nm}' for s in 'LR' for nm in (
+            'foot_screen','steady_contact','classified','boot_evidence',
+            'ankle_evidence','boot_prefers_fit','ankle_prefers_fit',
+            'shift_gt_residual','forward_stable','edge_evidence',
+            'stress_stable','edge_screen','glide_screen')),
+    }
+    legacy_def_keys={
+        'sha256','derivative_radius_samples','stance_radius_samples',
+        'stress_available','usage','single_view_clear_of_cut',
+        'velocity_screen','pose_screen','foot_screen','steady_contact',
+        'edge_evidence','edge_screen','glide_screen','summary',
+    }
+    has_usage_artifacts=any((root/rel).exists() for rel in (
+        'validation/research_usage.json','validation/research_values.csv',
+        'validation/research_runs.csv','validation/research_events.csv'))
+    has_schema_rbinding=('research' in schema) or ('research_scope' in schema)
+    has_secondary_rbinding=(
+        isinstance(summary.get('research'),dict)
+        or isinstance(summary.get('research_scope'),dict)
+        or isinstance(events.get('research'),dict)
+        or isinstance(events.get('research_scope'),dict)
+    )
+    if (
+        (root/'research_selection.csv').exists()
+        or has_schema_rbinding
+        or has_secondary_rbinding
+        or has_usage_artifacts
+    ):
+        assert not ((has_schema_rbinding or has_secondary_rbinding) and has_usage_artifacts),(
+            'Conflicting schema research/research_scope and validation/research_usage bindings')
+        if has_usage_artifacts:
+            assert (root/'validation/research_usage.json').is_file(),'Missing validation/research_usage.json'
+        rmeta=None
+        rmeta_key=None
+        for rkey in ('research','research_scope'):
+            if rkey in schema:
+                rval=schema[rkey]
+                assert isinstance(rval,dict) and rval,f'schema.{rkey} must be a non-empty dictionary'
+                if rmeta is None:
+                    rmeta=rval;rmeta_key=rkey
+                else:
+                    for ck in ('pose_sha256','selection_sha256','definitions_sha256','selection','definitions'):
+                        assert rval.get(ck)==rmeta.get(ck),(rkey,ck)
+        if rmeta is None and has_secondary_rbinding:
+            raise ValueError('Missing schema.research / schema.research_scope binding while summary or events binding is present')
+        if rmeta is not None:
+            for holder_name,holder in (('summary',summary),('events',events)):
+                for rkey in ('research','research_scope'):
+                    if rkey in holder and not (holder_name=='events' and rkey=='research_scope' and isinstance(holder[rkey],str)):
+                        hval=holder[rkey]
+                        assert isinstance(hval,dict) and hval,(holder_name,rkey)
+                        for ck in ('pose_sha256','selection_sha256','definitions_sha256'):
+                            assert hval.get(ck)==rmeta.get(ck),(holder_name,rkey,ck)
+                        for pk in ('selection','definitions'):
+                            if pk in hval and pk in rmeta:
+                                assert hval[pk]==rmeta[pk],(holder_name,rkey,pk)
         sel_rel=rmeta.get('selection','research_selection.csv') if rmeta else 'research_selection.csv'
         def_rel=rmeta.get('definitions','validation/selection.json') if rmeta else 'validation/selection.json'
-        assert not Path(sel_rel).is_absolute() and '..' not in Path(sel_rel).parts
-        assert not Path(def_rel).is_absolute() and '..' not in Path(def_rel).parts
-        sel_file=root/sel_rel
-        def_file=root/def_rel
+        sel_file=_safe_in_root(sel_rel)
+        def_file=_safe_in_root(def_rel)
         assert sel_file.is_file() and def_file.is_file()
-        with open(sel_file,'rb') as sf:sel_sha256=hashlib.file_digest(sf,'sha256').hexdigest()
-        with open(def_file,'rb') as df:def_sha256=hashlib.file_digest(df,'sha256').hexdigest()
+        sel_sha256=_sha256_file(sel_file)
+        def_sha256=_sha256_file(def_file)
         sieve=get(def_rel)
         if 'sha256' in sieve:assert sieve['sha256']==schema['source_sha256']
-        if rmeta is not None or 'quantities' in sieve:
-            assert rmeta is not None and 'quantities' in sieve
+        if 'captures' in sieve:assert int(sieve['captures'])==U
+        if rmeta is not None:
+            assert 'quantities' in sieve
             assert rmeta['pose_sha256']==pose_sha256
             assert rmeta['selection_sha256']==sel_sha256
             assert rmeta['definitions_sha256']==def_sha256
-            if summary.get('research'):
-                sres=summary['research']
-                assert sres['pose_sha256']==pose_sha256
-                assert sres['selection_sha256']==sel_sha256
-                assert sres['definitions_sha256']==def_sha256
             if 'pose_sha256' in sieve:assert sieve['pose_sha256']==pose_sha256
             if 'selection_sha256' in sieve:assert sieve['selection_sha256']==sel_sha256
         coverage=sieve['summary']
         tested=0
         with sel_file.open('r',encoding='utf-8-sig',newline='') as sf:
-            rs_rows=list(csv.DictReader(sf))
+            rs_reader=csv.DictReader(sf)
+            rs_fields=list(rs_reader.fieldnames or ())
+            rs_rows=list(rs_reader)
         assert len(rs_rows)==U
         for n,row in enumerate(rs_rows):
             assert int(row['u'])==n and int(row['observed'])==valid[n]
+            assert (int(row['primary_source']) if row.get('primary_source','')!='' else -1)==A['primary_source'][n]
+            if 'seconds' in row:assert abs(float(row['seconds'])-A['time'][n])<1.e-6
             if int(row['velocity_screen']):
                 radius=sieve['derivative_radius_samples']
                 assert n>=radius and n+radius<U
@@ -659,7 +850,111 @@ def check(path='results',source='input.mp4',require_c3d=False):
                     margin=sieve.get('stance_radius_samples',1)
                     assert margin<=n<U-margin and A['contact'][n-margin:n+margin+1,leg].all()
         assert tested==coverage['glide_screen']
-        if 'quantities' in sieve:
+        has_use_cols=any(k.startswith(('use_','why_')) for k in rs_fields)
+        has_quantities=isinstance(sieve.get('quantities'),dict)
+        has_sha12='pose_sha12' in rs_fields
+        extra_sel=set(rs_fields)-legacy_sel_cols
+        extra_def=set(sieve.keys())-legacy_def_keys
+        if has_usage_artifacts:
+            assert not has_use_cols and not has_quantities
+            usage=get('validation/research_usage.json')
+            assert isinstance(usage,dict) and usage
+            prog_id=_programme_id()
+            assert isinstance(usage.get('program'),str) and usage['program'] and usage['program']==prog_id,(
+                usage.get('program'),prog_id)
+            ver_u=usage.get('version')
+            assert isinstance(ver_u,str) and len(ver_u)>=6 and pose_sha256.startswith(ver_u),ver_u
+            if isinstance(summary.get('source'),dict) and summary['source'].get('master_sha256') and 'source' in usage:
+                assert usage['source']==summary['source']['master_sha256']
+            val_file=_safe_in_root('validation/research_values.csv')
+            runs_file=_safe_in_root('validation/research_runs.csv')
+            evs_file=_safe_in_root('validation/research_events.csv')
+            assert val_file.is_file() and runs_file.is_file() and evs_file.is_file()
+            val_sha256=_sha256_file(val_file)
+            runs_sha256=_sha256_file(runs_file)
+            evs_sha256=_sha256_file(evs_file)
+            assert usage.get('pose_sha256')==pose_sha256
+            assert usage.get('selection_sha256')==sel_sha256
+            assert usage.get('definitions_sha256')==def_sha256
+            assert usage.get('values_sha256')==val_sha256
+            assert usage.get('runs_sha256')==runs_sha256
+            assert usage.get('events_sha256')==evs_sha256
+            mvs=usage.get('map_value_to_screen')
+            assert isinstance(mvs,dict) and mvs
+            with val_file.open('r',encoding='utf-8-sig',newline='') as vf:
+                v_reader=csv.DictReader(vf)
+                v_fields=list(v_reader.fieldnames or ())
+                v_rows=list(v_reader)
+            assert len(v_rows)==U and 'u' in v_fields
+            val_metric_cols=[c for c in v_fields if c not in ('u','display_k','master_A','shot','seconds','display_s')]
+            assert set(val_metric_cols)==set(mvs.keys())
+            assert all(scr in rs_fields for scr in mvs.values())
+            int_suffixes=('_near_ice','_edge_code','_tendency','_steady_contact','_edge_sign')
+            v_counts={col:0 for col in mvs}
+            for n,vrow in enumerate(v_rows):
+                assert int(vrow['u'])==n
+                if 'seconds' in vrow:assert abs(float(vrow['seconds'])-A['time'][n])<1.e-6
+                srow=rs_rows[n]
+                for sk in ('display_k','master_A','shot','display_s'):
+                    if sk in vrow and sk in srow:assert vrow[sk]==srow[sk],(n,sk)
+                ready_u=bool(valid[n] and A['camera_count'][n]==1 and A['primary_source'][n]>=0)
+                for vcol,scol in mvs.items():
+                    sflag=srow[scol]
+                    assert sflag in ('0','1'),(n,scol,sflag)
+                    cell=vrow[vcol]
+                    if sflag=='1':
+                        assert ready_u,(n,vcol)
+                        assert cell!='' and np.isfinite(float(cell)),(n,vcol,cell)
+                        if vcol.endswith(int_suffixes):
+                            assert float(int(cell))==float(cell),(n,vcol,cell)
+                        v_counts[vcol]+=1
+                    else:
+                        assert cell=='',(n,vcol,cell)
+            if 'counts' in usage:assert usage['counts']==v_counts
+            with runs_file.open('r',encoding='utf-8-sig',newline='') as rf:
+                for rrow in csv.DictReader(rf):
+                    mcol=rrow['metric']
+                    assert mcol in mvs,mcol
+                    scr=mvs[mcol]
+                    u0_r,u1_r,n_r=int(rrow['u0']),int(rrow['u1']),int(rrow['n'])
+                    assert 0<=u0_r<=u1_r<U and n_r==u1_r-u0_r+1
+                    assert abs(float(rrow['elapsed_s'])-(u1_r-u0_r)/m['rate_hz'])<1.e-6
+                    shot0=rs_rows[u0_r].get('shot')
+                    rvals=[]
+                    for uu in range(u0_r,u1_r+1):
+                        assert rs_rows[uu][scr]=='1' and rs_rows[uu].get('shot')==shot0,(mcol,uu)
+                        rvals.append(float(v_rows[uu][mcol]))
+                    assert abs(float(rrow['mean'])-float(np.mean(rvals)))<1.e-4
+                    assert abs(float(rrow['minimum'])-float(np.min(rvals)))<1.e-4
+                    assert abs(float(rrow['maximum'])-float(np.max(rvals)))<1.e-4
+            with evs_file.open('r',encoding='utf-8-sig',newline='') as ef:
+                e_reader=csv.DictReader(ef)
+                e_prefixes=[c[:-2] for c in (e_reader.fieldnames or ()) if c.endswith('_n')]
+                for erow in e_reader:
+                    u0_e,u1_e,n_e=int(erow['u0']),int(erow['u1']),int(erow['n'])
+                    assert 0<=u0_e<=u1_e<U and n_e==u1_e-u0_e+1
+                    for pfx in e_prefixes:
+                        assert pfx in mvs,pfx
+                        k_n=int(erow[pfx+'_n'])
+                        act_n=sum(1 for uu in range(u0_e,u1_e+1) if v_rows[uu][pfx]!='')
+                        assert k_n==act_n,(erow.get('id'),pfx,k_n,act_n)
+                        m_key=pfx+'_mean'
+                        if m_key in erow:
+                            if k_n==n_e and n_e>0:
+                                assert erow[m_key]!='' and np.isfinite(float(erow[m_key]))
+                            else:
+                                assert erow[m_key]==''
+            out['research_selection_binding']=dict(
+                format='research_usage_v2',program=usage['program'],version=ver_u,
+                pose_sha256=pose_sha256,selection_sha256=sel_sha256,
+                definitions_sha256=def_sha256,values_sha256=val_sha256,
+                runs_sha256=runs_sha256,events_sha256=evs_sha256,
+                quantities=len(mvs))
+        elif rmeta is not None or has_use_cols or has_quantities or has_sha12 or extra_sel or extra_def:
+            assert rmeta is not None and has_use_cols and has_quantities,(
+                'Missing or incomplete schema.research / schema.research_scope binding for non-legacy selection artifacts')
+            if has_approved_footwork and 'selection_version' in sb and 'version' in sieve:
+                assert sb['selection_version']==sieve['version']
             quantities=sieve['quantities']
             assert {k[4:] for k in rs_rows[0] if k.startswith('use_')}==set(quantities)
             owners={}
@@ -669,12 +964,15 @@ def check(path='results',source='input.mp4',require_c3d=False):
                     owners[col]=qk
             q_counts={qk:0 for qk in quantities}
             pose_sha12=pose_sha256[:12]
-            has_sha12='pose_sha12' in rs_rows[0]
+            has_cal_col='calibration' in rs_rows[0]
+            int_suffixes=('_near_ice','_edge_code','_tendency')
             for n,row in enumerate(rs_rows):
                 if has_sha12:assert row['pose_sha12']==pose_sha12
-                assert (int(row['primary_source']) if row['primary_source']!='' else -1)==A['primary_source'][n]
-                assert abs(float(row['seconds'])-A['time'][n])<1.e-6
-                ready=bool(valid[n] and A['camera_count'][n]==1 and A['primary_source'][n]>=0 and row['pose_screen']=='1')
+                ready=bool(
+                    valid[n] and A['camera_count'][n]==1 and A['primary_source'][n]>=0
+                    and row['pose_screen']=='1'
+                    and (not has_cal_col or row['calibration'] in ('supported','conditional'))
+                )
                 for qk,qspec in quantities.items():
                     uflag=row['use_'+qk]
                     assert uflag in ('0','1') and bool(row['why_'+qk])==(uflag=='0'),(n,qk)
@@ -683,6 +981,8 @@ def check(path='results',source='input.mp4',require_c3d=False):
                         q_counts[qk]+=1
                         for col in qspec['fields']:
                             assert row[col]!='' and np.isfinite(float(row[col])),(n,col)
+                            if col.endswith(int_suffixes):
+                                assert float(int(row[col]))==float(row[col]),(n,col)
                     else:
                         for col in qspec['fields']:
                             assert row[col]=='',(n,col)
@@ -690,7 +990,8 @@ def check(path='results',source='input.mp4',require_c3d=False):
                 for c in 'LR':
                     assert row[c+'_edge_screen']==row['use_'+c+'_edge']
             if 'counts' in sieve:assert sieve['counts']==q_counts
-            win_cfg=sieve.get('windows') or {}
+            win_cfg=sieve.get('windows') or sieve.get('stencils') or {}
+            spec_cfg=sieve.get('stencils_special') or win_cfg
             for derived,parent,default_r in [('velocity','centre',19),('vertical_velocity','centre',10),
                     ('acceleration','centre',28),('rps','heading',14)]:
                 if derived not in quantities or parent not in quantities:continue
@@ -700,31 +1001,48 @@ def check(path='results',source='input.mp4',require_c3d=False):
                         assert n>=rad and n+rad<U
                         sid=row['shot_id']
                         assert all(rs_rows[t]['use_'+parent]=='1' and rs_rows[t]['shot_id']==sid for t in range(n-rad,n+rad+1)),(derived,n)
-            c_rad=int(win_cfg['contact'][1]) if 'contact' in win_cfg else 2
-            e_rad=int(win_cfg['edge'][1]) if 'edge' in win_cfg else 7
+            c_rad=int(spec_cfg['contact'][1]) if 'contact' in spec_cfg else 2
+            e_rad=int(spec_cfg['edge'][1]) if 'edge' in spec_cfg else 7
             for c in 'LR':
+                e_col=quantities[c+'_edge']['fields'][0] if (c+'_edge') in quantities else (c+'_edge_code')
                 for n,row in enumerate(rs_rows):
                     if row.get('use_'+c+'_contact')=='1':
                         assert n>=c_rad and n+c_rad<U and all(rs_rows[t][c+'_rail_input']=='1' for t in range(n-c_rad,n+c_rad+1))
                     if row.get('use_'+c+'_edge')=='1':
                         sid=row['shot_id']
-                        assert row['use_velocity']=='1' and row[c+'_near_ice']=='1' and row[c+'_edge_code'] in ('1','2')
+                        assert row['use_velocity']=='1' and row[c+'_near_ice']=='1' and row[e_col] in ('1','2')
                         assert n>=e_rad and n+e_rad<U and all(rs_rows[t][c+'_rail_input']=='1' and rs_rows[t]['shot_id']==sid for t in range(n-e_rad,n+e_rad+1))
             if 'interval_evidence' in sieve:
                 ie=sieve['interval_evidence']
-                for ikey in ('departure_return','aspect_return'):
-                    for item in ie.get(ikey,[]):
+                if isinstance(ie,dict):
+                    for ikey in ('departure_return','aspect_return'):
+                        for item in ie.get(ikey,[]):
+                            u0,u1=item['u']
+                            f0,f1=item['f']
+                            assert 0<=u0<u1<U and 0<=f0<f1<F
+                            if item.get('use_interval'):
+                                el=item.get('elapsed_s')
+                                assert el is not None and np.isfinite(float(el)) and float(el)>0.
+                                assert abs((u1-u0)/m['rate_hz']-float(el))<1.e-6
+                                assert not item.get('why')
+                            else:
+                                assert item.get('elapsed_s') is None and bool(item.get('why'))
+                elif isinstance(ie,list):
+                    for item in ie:
+                        assert isinstance(item,dict)
                         u0,u1=item['u']
                         f0,f1=item['f']
                         assert 0<=u0<u1<U and 0<=f0<f1<F
-                        if item.get('use_interval'):
-                            el=item.get('elapsed_s')
-                            assert el is not None and np.isfinite(float(el)) and float(el)>0.
-                            assert abs((u1-u0)/m['rate_hz']-float(el))<1.e-6
-                            assert not item.get('why')
-                        else:
-                            assert item.get('elapsed_s') is None and bool(item.get('why'))
+                        if 'hypothesis_bracket_s' in item:
+                            b0,b1=item['hypothesis_bracket_s']
+                            assert np.isfinite(b0) and np.isfinite(b1) and 0.<=b0<=b1
+                        assert not any(k!='use_statistic' and (k.startswith('use_') or k=='approved') for k in item)
+                        assert item.get('use_statistic') is False
+                        assert item.get('elapsed_s') is None and isinstance(item.get('reason'),str) and item['reason']
+                else:
+                    raise AssertionError(f'Unsupported interval_evidence type: {type(ie).__name__}')
             out['research_selection_binding']=dict(
+                **({'binding_key':rmeta_key} if rmeta_key!='research' else {}),
                 pose_sha256=pose_sha256,selection_sha256=sel_sha256,
                 definitions_sha256=def_sha256,quantities=len(quantities))
         counts['research_selection']=U

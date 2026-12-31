@@ -84,14 +84,22 @@ flowchart LR
   baseline condition, not a per-quantity research authorisation: full-model arrays and tables
   (`pose.npz`, `capture.csv`, `body.csv`, `skates.csv`, `hands.csv`, `events.json`,
   `summary.metrics`, `motion.*`) serve 3D reconstruction and replay diagnostics. In published
-  research datasets (`schema.json` → `research`), per-quantity research values are read from
+  research datasets, cryptographic bindings are verified before reading: packages bound via
+  `schema.research` or `schema.research_scope` read per-quantity values from
   `research_selection.csv` strictly where `use_<quantity> == 1` (returning `null` with
   `why_<quantity>` exclusion codes when `0` — never substituting raw `pose.npz` values,
-  `velocity_screen`, `*_glide_screen`, `0` or neighbouring frames), and event intervals are read
-  from `validation/selection.json` (`interval_evidence`) strictly where `use_interval` is `true`
-  with a finite `elapsed_s`. Never difference in `f` order, never join samples across excluded
-  gaps, and never infer edge-use ratios, blade skid or ice reaction forces from whole-program
-  replay telemetry.
+  `velocity_screen`, `*_glide_screen`, `0` or neighbouring frames) and adopt event intervals from
+  `validation/selection.json` (`interval_evidence`) only where `use_interval` / `use_statistic` is
+  `true` with a finite `elapsed_s` (treating `use_statistic == false` lists as event localization
+  only); packages bound via `validation/research_usage.json` verify the six companion SHA-256
+  digests (`pose.npz`, `research_selection.csv`, `validation/selection.json`, and
+  `validation/research_{values,runs,events}.csv`) and read `validation/research_values.csv` by
+  capture instant `u` strictly where the mapped `map_value_to_screen` flag is `1` and non-blank,
+  keeping contiguous-run and full-coverage event tables distinct without adding summary statistics.
+  Missing, conflicting or mismatched bindings are rejected rather than falling back to legacy or
+  diagnostic values. Never difference in `f` order, never join samples across excluded gaps, and
+  never infer edge-use ratios, blade skid or ice reaction forces from whole-program replay
+  telemetry.
 
 Details: [docs/V2.md](docs/V2.md) (v2 and native binding rules) and [docs/METHODS.md](docs/METHODS.md)
 (methods, equations and data dictionary).
@@ -116,9 +124,9 @@ main files in `results/` are:
 
 | File | Content |
 |---|---|
-| `pose.npz`, `schema.json` | All arrays with axes, units, enums, flags, masks, `camera_model`, `boot_dimensions_m`, `boot_sections_m`, optional `entity_binding`, and `research` digest bindings (`schema.json` `"version": 2`) |
-| `research_selection.csv`, `validation/selection.json` | Per-quantity research gates (`use_<qty>`, `why_<qty>`), paired research output columns, and `interval_evidence` (`use_interval`, `elapsed_s`, `sensitivity_s`), bound by SHA-256 in `schema.research` |
-| `summary.json`, `events.json` | Source and camera metadata, `body_scale`, bound body/gear model (`entity_binding` or `body_model` / `gear_scale`), full-model diagnostic summaries and element windows |
+| `pose.npz`, `schema.json` | All arrays with axes, units, enums, flags, masks, `camera_model`, `boot_dimensions_m`, `boot_sections_m`, optional `entity_binding`, and `research` / `research_scope` digest bindings (`schema.json` `"version": 2`) |
+| `research_selection.csv`, `validation/selection.json` | Per-quantity research gates (`use_<qty>`, `why_<qty>` or `map_value_to_screen` masks), paired research output columns (or `validation/research_{values,runs,events}.csv` bound by `validation/research_usage.json`), and `interval_evidence` |
+| `summary.json`, `events.json` | Source and camera metadata, `body_scale`, bound body/gear model (`entity_binding` or `body_model` / `gear_scale`), full-model diagnostic summaries, element windows and optional `steps.approved_footwork_table` (`footwork/events.json`) |
 | `result_binding_ref.json` | Local build provenance emitted when native entity binding is active (`rinkscience.result_binding_ref/1.0`): binds body, gear and appearance hashes to `pose.npz`, `schema.json`, `summary.json` and `events.json` (records local `results_dir`; kept outside redistributed download packages) |
 | `source_frames.csv`, `cameras.csv`, `capture.csv` | One row per `f`, per `j` and per `u` (full-model diagnostic tables) |
 | `body.csv`, `hands.csv`, `skates.csv` | World coordinates (m) of body points, hand points and per-skate geometry (full-model diagnostic tables) |
@@ -130,8 +138,31 @@ Coordinates are metres in a right-handed rink frame: origin at the rink centre o
 the long axis to the main camera's right, +Y away from the main camera, +Z up. glTF files use
 `(X, Z, −Y)`.
 
-Minimal research reading pattern on an unpacked program dataset `<unzipped>/results` (Python 3.11
-and NumPy only — maps `f → j → u`, verifies `schema.research`, and returns `None` where closed):
+Run [`examples/analyze.py`](examples/analyze.py) directly on an unpacked research ZIP
+`<unzipped>/results` (detects and verifies `schema.research`, `schema.research_scope`, or
+`validation/research_usage.json` by actual package structure along `f → j → u`, working across all
+published research packages including `jin-shuxian-ankara-2026-sp`, `wang-yihan-chongqing-2026-sp`,
+and `bath-hana-chongqing-2026-fs`; illustrated below with `jin-shuxian-ankara-2026-sp`, motion
+`2e2e64dde820`):
+
+```powershell
+python examples/analyze.py --results <unzipped>/results --frame 450
+python examples/analyze.py --results <unzipped>/results --frame 5748
+```
+
+- At `--frame 450` (`f=450 → u=450`, `9.00 s`), `research.sample` reports `velocity` open
+  (`speed_mps = 0.4736703`) and `R_knee` open (`R_knee_deg = 5.3367457`), while `L_knee` is closed
+  (`L_knee_deg = null`, `why = ["control"]`).
+- At `--frame 5748` (`f=5748 → u=5753`, `pts_s = 114.96 s`, `motion_s = 115.06 s`), both `velocity`
+  (`why = ["cut", "window", "shot"]`) and `R_knee` (`why = ["cut", "hidden", "board", "proposals"]`)
+  return `null` under `research.sample`, while raw replay figures (`0.6769 m/s`, `26.82°`) remain
+  separated under `diagnostics.sample_raw_model`.
+
+Minimal handwritten Python reading pattern (Python 3.11 and NumPy only — **applies only to
+`jin-shuxian-ankara-2026-sp` (`2e2e64dde820`) with 50 Hz capture, `schema.research`, and
+dictionary-form `interval_evidence`**; for `wang-yihan-chongqing-2026-sp` (`schema.research_scope`)
+and `bath-hana-chongqing-2026-fs` (`validation/research_usage.json`), use the general
+[`examples/analyze.py`](examples/analyze.py) CLI above):
 
 ```python
 import csv
@@ -168,22 +199,6 @@ intervals = [
 ]
 ```
 
-Or run [`examples/analyze.py`](examples/analyze.py) directly on an unpacked research ZIP (illustrated
-with `jin-shuxian-ankara-2026-sp`, motion `2e2e64dde820`):
-
-```powershell
-python examples/analyze.py --results <unzipped>/results --frame 450
-python examples/analyze.py --results <unzipped>/results --frame 5748
-```
-
-- At `--frame 450` (`f=450 → u=450`, `9.00 s`), `research.sample` reports `velocity` open
-  (`speed_mps = 0.4736703`) and `R_knee` open (`R_knee_deg = 5.3367457`), while `L_knee` is closed
-  (`L_knee_deg = null`, `why = ["control"]`).
-- At `--frame 5748` (`f=5748 → u=5753`, `pts_s = 114.96 s`, `motion_s = 115.06 s`), both `velocity`
-  (`why = ["cut", "window", "shot"]`) and `R_knee` (`why = ["cut", "hidden", "board", "proposals"]`)
-  return `null` under `research.sample`, while raw replay figures (`0.6769 m/s`, `26.82°`) remain
-  separated under `diagnostics.sample_raw_model`.
-
 ## Viewing offline
 
 After a library is built locally (`python run.py batch index`), open `library/index.html` in desktop
@@ -205,16 +220,20 @@ repository nor the website hosts competition video.
   - Command-line help checks (`run.py` registers `ice.batch.cli`, which imports `numpy` and `cv2`):
     `python run.py --help` and `python run.py batch --help`
   - Verify all exported arrays, CSV tables, camera projection round-trips, bound segment/gear
-    geometry, `schema.research` selection-table bindings and C3D/TRC/GLB exchange files on a
+    geometry, research bindings (`schema.research`, `schema.research_scope`, or
+    `validation/research_usage.json`), optional approved footwork tables (`footwork/events.json`),
+    and C3D/TRC/GLB exchange files (including parent-node transforms on `Tracked athlete`) on a
     writable copy of a built or downloaded project (`verify` writes `results/validation/invariants.json`):
     `python run.py verify <unzipped_copy>` (invokes `python -m tests.dataset --require-c3d`; in the
     same environment you can separately run `python -m tests.scene` and two-project exported
     comparisons with `python -m tests.repeat`).
 - **What is directly verifiable offline vs what requires unhosted inputs or program-specific research:**
   - *Directly verifiable from an unpacked public `results/` directory:* clock mapping (`f → j → u`),
-    `schema.research` digest and `pose_sha12` anti-mismatch integrity, per-quantity `use_*/why_*` and
-    `use_interval` rules, camera reprojection (`legacy_ptz`, `chongqing_sp26`, rolling-shutter
-    `ankara_zf6pub`), rigid segment and skate-gear lengths, rink/board bounds, and TRC/C3D/GLB
+    research digest and `pose_sha12` anti-mismatch integrity (`schema.research`,
+    `schema.research_scope`, or `validation/research_usage.json` with `research_values.csv`),
+    per-quantity gating and interval/event rules, approved footwork bindings (`footwork/events.json`),
+    camera reprojection (`legacy_ptz`, `chongqing_sp26`, rolling-shutter `ankara_zf6pub`), rigid
+    segment and skate-gear lengths, rink/board bounds, and TRC/C3D/GLB world transforms and
     sub-frame mesh clearance.
   - *Requires unhosted assets or program-specific research:* `run.py refresh` needs a local build's
     `work/` solver caches and PyTorch; solving from video needs lawfully obtained broadcast media,
