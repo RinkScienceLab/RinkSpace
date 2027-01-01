@@ -496,28 +496,97 @@ be far larger than reprojection differences suggest.
 
 ### Selecting a research subset
 
-In published v2 program datasets (`schema.json` → `research`), per-quantity research extraction is
-governed by `research_selection.csv` and `validation/selection.json`, bound together with
-`pose.npz` via `pose_sha256`, `selection_sha256`, `definitions_sha256` and per-row `pose_sha12`
-(see [`examples/analyze.py`](../examples/analyze.py)):
+Website full-model kinematic analysis and strict research extraction stay separate. Full-model
+exports (`pose.npz`, `capture.csv`, `body.csv`, `skates.csv`, `hands.csv`, `events.json`,
+`summary.metrics`, `motion.*`) are reconstruction and replay diagnostics that include unscreened or
+inferred states; `capture_ok & (camera_count > 0)` alone never authorises per-quantity research
+extraction. In published v2 program datasets, always identify the package format from its verified
+in-package cryptographic bindings and definitions (see [`examples/analyze.py`](../examples/analyze.py)
+and [REUSE.md](REUSE.md)) — never from filenames, athlete names, the mere presence of
+`schema.research_scope`, or spotting `*_screen` columns. Missing, conflicting (such as coexisting
+`schema.research`/`schema.research_scope` and `validation/research_usage*`), or checksum- or
+clock-mismatched bindings are rejected rather than falling back to legacy illustrative masks or raw
+diagnostic tables. For sample queries, `--frame` specifies a zero-based delivery clip frame `f`
+(`f → j → u`), `--time` specifies delivery clip PTS in seconds (`f → j → u`), and `--u` queries a
+zero-based native capture sample index `u` directly; neither web replay sequence indices nor broadcast
+programme clocks can directly substitute for them. Never infer whole-program edge-use ratios, blade
+skid or ice reaction forces from replay telemetry.
 
-- Full-model exports (`pose.npz`, `capture.csv`, `body.csv`, `skates.csv`, `hands.csv`,
-  `events.json`, `summary.metrics`, `motion.*`) are reconstruction and replay diagnostics that
-  include unscreened or inferred states. Even where `capture_ok & (camera_count > 0)` holds, a
-  quantity enters research only if its own `use_<quantity>` column in `research_selection.csv` is
-  `1`. Read only the paired output columns (`quantities.<quantity>.fields` in
-  `validation/selection.json`); when `use_<quantity> == 0`, the paired cells are blank (`null`),
-  `why_<quantity>` records pipe-separated exclusion codes, and blanks must never be filled from
-  `0`, raw `pose.npz` arrays, `velocity_screen`, `*_glide_screen` or neighbouring frames.
-- Event interval timings enter research only through `validation/selection.json` →
-  `interval_evidence` items where `use_interval` is `true` and `elapsed_s` has a finite value
-  (`sensitivity_s` shows endpoint-perturbation bounds, not a statistical confidence interval).
-  Never infer whole-program edge-use ratios, blade skid or ice reaction forces from replay
-  telemetry.
+1. **Per-quantity `use_*` tables (`per_quantity_v2`).** Applies only to packages bound by
+   `schema.research` or `schema.research_scope` (`pose_sha256`, `selection_sha256`,
+   `definitions_sha256`, and optional per-row `pose_sha12`) whose `research_selection.csv` carries
+   `use_<quantity>` / `why_<quantity>` columns matching `quantities` in `validation/selection.json`:
+   - Even where `capture_ok & (camera_count > 0)` holds, a quantity enters research only where its
+     own `use_<quantity> == 1` (satisfying same-shot dependency stencils where defined). Read
+     strictly from the paired output columns (`quantities.<quantity>.fields`) in
+     `research_selection.csv`, with bilateral quantities keyed per anatomical side (`L_*` / `R_*`).
+     When `use_<quantity> == 0`, paired cells are blank (`null`), `why_<quantity>` records
+     pipe-separated exclusion codes, and blanks must never be filled from `0`, raw `pose.npz`
+     arrays, `velocity_screen`, `*_glide_screen` or neighbouring frames.
+   - Event interval timings enter research only through `validation/selection.json` →
+     `interval_evidence` where provided: dictionary-form lists adopt an interval only where
+     `use_interval` is `true` and `elapsed_s` is a positive finite value (`sensitivity_s` shows
+     endpoint-perturbation bounds, not a statistical confidence interval), while list-form entries
+     with `use_statistic == false` and no `elapsed_s` serve event localization only.
+2. **Companion value tables (`validation/research_usage.json`, `research_usage_v2`).** Applies to
+   packages bound by `validation/research_usage.json` (without `schema.research` /
+   `schema.research_scope` or `use_*` / `quantities`), verifying program ID, version against
+   `pose.npz`, native `u` alignment, and six SHA-256 digests (`pose.npz`,
+   `research_selection.csv`, `validation/selection.json`, and
+   `validation/research_{values,runs,events}.csv`):
+   - Each metric column in `validation/research_values.csv` (including per-side `L_*` / `R_*`
+     columns) maps via `map_value_to_screen` to a binary screen column in `research_selection.csv`.
+     Read `validation/research_values.csv` on the native `u` grid strictly where the mapped screen
+     flag is `1` and the cell is non-blank; closed cells remain blank (`null`) and must never be
+     backfilled.
+   - `validation/research_runs.csv` holds same-shot contiguous open runs (`u0..u1`) and
+     `validation/research_events.csv` reports coverage counts and full-coverage event means only
+     (partial-coverage means remain blank); keep these roles separate without adding summary
+     statistics.
+3. **Screened capture/skate tables (`screened_tables_v2`, e.g. `dzepka-sofiia-chongqing-2026-fs`).**
+   Applies to packages with a verified `schema.research_scope` binding
+   (`format = "screened_tables_v2"`) together with `filtered_capture_columns` and
+   `filtered_skate_columns` in `validation/selection.json` (without `use_*` / `quantities`),
+   verifying all seven bound SHA-256 digests (`pose.npz`, `research_selection.csv`,
+   `validation/selection.json`, `capture.csv`, `skates.csv`, `source_frames.csv`, `cameras.csv`),
+   completed sensitivity metadata (`trial == false`, `stress_available == true`, 12
+   `stress_cases`), and exact `u` alignment across `pose.npz`, `research_selection.csv`,
+   `capture.csv` (`U` rows) and `skates.csv` (`2U` rows ordered `L`, `R` per `u`):
+   - *Per-quantity screening and value sources:* Every screening group `<group>` in
+     `research_selection.csv` carries paired `<group>_screen` (`0`/`1`), `<group>_state`
+     (`observed` iff `screen == 1`, otherwise `inferred` / `unknown`) and `<group>_why` (empty iff
+     `screen == 1`, blocker codes when `0`), enforcing complete same-shot dependency windows
+     (`complete_same_shot_radius`). Research values are stored in `capture.csv` and `skates.csv`,
+     not duplicated in `research_selection.csv`: after confirming `<group>_screen == 1` (and row
+     readiness `calibrated == 1`, `observations == 1`, `camera_count == 1`), read approved capture
+     fields from `capture.csv` via `filtered_capture_columns` and approved per-skate fields from
+     the matching `L` or `R` row of `skates.csv` via `filtered_skate_columns`. **Because
+     `capture.csv` and `skates.csv` are full-model tables, a raw numeric value may exist even where
+     `<group>_screen == 0`.** Any disallowed quantity must return `null` for research; never
+     substitute raw diagnostic values, neighbouring frames or `0`.
+   - *Per-side vs shared screening groups:* In `filtered_capture_columns`, columns map directly to
+     either shared groups (`speed`, `velocity`, `pose`, `support`, `flight`,
+     `cumulative_distance`, etc.) or explicit side-prefixed groups (`L_knee`, `R_knee`, `L_edge`,
+     `R_edge`, `L_roll`, `R_roll`, etc.). In `filtered_skate_columns`, each base group resolves per
+     anatomical side to `L_<group>_screen` / `R_<group>_screen` (for example `roll_out_deg` →
+     `L_roll` / `R_roll`, `xy_speed_mps` → `L_blade_velocity` / `R_blade_velocity`), except the
+     shared `cumulative_distance` group (`path_contact_xy_m`, `path_3d_m`), which checks the
+     unprefixed `cumulative_distance_screen`.
+   - *Interval boundary (`--interval`):* Supported only on `screened_tables_v2` packages.
+     `--interval FIELD FIRST_U LAST_U` (adding `--side L` or `--side R` for fields in
+     `filtered_skate_columns`, omitting `--side` for fields in `filtered_capture_columns`) queries
+     an **inclusive** native capture span `[FIRST_U, LAST_U]` on a **numeric** field only
+     (categorical columns such as `support`, `phase`, `L_edge`, `R_edge`, `edge` are rejected).
+     Every sample from `FIRST_U` through `LAST_U` must be approved (non-`null`) and lie within the
+     **same shot**; if any sample is disallowed or crosses a shot boundary, the entire interval is
+     rejected rather than dropping disallowed samples and computing on the remainder. Whole-episode
+     or cut-spanning summaries remain withheld whenever any required sample fails.
 
-On the earlier reference-program `film` build (which predates `schema.research` and per-quantity
-`use_*` columns), `research_selection.csv` and `validation/selection.json` provide an illustrative
-whole-program mask example: first
+On the earlier reference-program `film` build (which predates bound research formats and carries
+only baseline illustrative mask columns without `schema.research`, `schema.research_scope`, or
+`validation/research_usage.json`), `research_selection.csv` and `validation/selection.json` provide
+an illustrative whole-program mask example only (`examples/analyze.py` reports
+`research.available = false` and returns no per-quantity research values): first
 exclude dual-view, interpolated and near-cut frames, then require a body support index ≥ 0.53. For
 speed, the full smoothing and differencing window must additionally lie within one shot. Of 4,199
 observed instants, 4,019 pose samples remain and 3,943 are usable for speed. Edge use additionally
