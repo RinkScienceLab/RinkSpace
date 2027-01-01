@@ -687,6 +687,12 @@ def check(path='results',source='input.mp4',require_c3d=False):
         if src_offset is not None and 'source_frame_interval' in media_meta:
             assert int(src_offset)==int(media_meta['source_frame_interval'][0])
         disp_u0=schema['display_window']['u'][0] if schema.get('display_window') else None
+        basis_top=fw_doc.get('step_window_basis')
+        basis_sb=sb.get('step_window_basis')
+        if basis_top is not None and basis_sb is not None:
+            assert basis_top==basis_sb,(basis_top,basis_sb)
+        sw_basis=basis_top if basis_top is not None else basis_sb
+        assert sw_basis in (None,'full_span_u','center_u'),f'Unsupported step_window_basis: {sw_basis!r}'
         main_cnt=basic_cnt=obs_cnt=0
         for rec in fw_doc['events']:
             assert isinstance(rec,dict)
@@ -716,8 +722,12 @@ def check(path='results',source='input.mp4',require_c3d=False):
                 assert int(rec['end_source_frame'])==ef+off
             if 'start_pts' in rec and 'source_pts' in rec and 'end_pts' in rec:
                 assert rec['start_pts']<=rec['source_pts']<=rec['end_pts']
-            if rec['in_registered_step_sequence']:
-                assert seq_meta['u0']<=su and eu<=seq_meta['u1']
+            if sw_basis=='center_u':
+                assert rec['in_registered_step_sequence']==(seq_meta['u0']<=umid<=seq_meta['u1']),(
+                    'center_u step_window_basis mismatch',(su,umid,eu),(seq_meta['u0'],seq_meta['u1']))
+            elif rec['in_registered_step_sequence']:
+                assert seq_meta['u0']<=su and eu<=seq_meta['u1'],(
+                    'full_span_u step_window_basis mismatch',(su,umid,eu),(seq_meta['u0'],seq_meta['u1']))
             if rec.get('speed_kmh') is not None:
                 assert np.isfinite(float(rec['speed_kmh'])) and float(rec['speed_kmh'])>=0.
             if rec.get('xy_m') is not None:
@@ -744,7 +754,8 @@ def check(path='results',source='input.mp4',require_c3d=False):
         counts['approved_footwork']=len(fw_doc['events'])
         out['approved_footwork']=dict(
             table=fw_rel,sha256=fw_sha256,total=len(fw_doc['events']),
-            main=main_cnt,basic=basic_cnt,observation=obs_cnt)
+            main=main_cnt,basic=basic_cnt,observation=obs_cnt,
+            **({'step_window_basis':sw_basis} if sw_basis is not None else {}))
     legacy_sel_cols={
         'u','seconds','primary_source','flags','camera_count','observed',
         'single_view_clear_of_cut','full_velocity_window','pose_screen',
@@ -800,9 +811,11 @@ def check(path='results',source='input.mp4',require_c3d=False):
                     if rkey in holder and not (holder_name=='events' and rkey=='research_scope' and isinstance(holder[rkey],str)):
                         hval=holder[rkey]
                         assert isinstance(hval,dict) and hval,(holder_name,rkey)
-                        for ck in ('pose_sha256','selection_sha256','definitions_sha256'):
-                            assert hval.get(ck)==rmeta.get(ck),(holder_name,rkey,ck)
-                        for pk in ('selection','definitions'):
+                        for ck in ('pose_sha256','selection_sha256','definitions_sha256',
+                                   'capture_sha256','skates_sha256','frame_map_sha256','camera_sha256'):
+                            if ck in rmeta or ck in hval:
+                                assert hval.get(ck)==rmeta.get(ck),(holder_name,rkey,ck)
+                        for pk in ('selection','definitions','capture','skates','frame_map','camera'):
                             if pk in hval and pk in rmeta:
                                 assert hval[pk]==rmeta[pk],(holder_name,rkey,pk)
         sel_rel=rmeta.get('selection','research_selection.csv') if rmeta else 'research_selection.csv'
@@ -813,10 +826,17 @@ def check(path='results',source='input.mp4',require_c3d=False):
         sel_sha256=_sha256_file(sel_file)
         def_sha256=_sha256_file(def_file)
         sieve=get(def_rel)
+        has_filtered_tables=(
+            isinstance(sieve.get('filtered_capture_columns'),dict)
+            and bool(sieve['filtered_capture_columns'])
+            and isinstance(sieve.get('filtered_skate_columns'),dict)
+            and bool(sieve['filtered_skate_columns'])
+        )
         if 'sha256' in sieve:assert sieve['sha256']==schema['source_sha256']
         if 'captures' in sieve:assert int(sieve['captures'])==U
+        if 'rows' in sieve:assert int(sieve['rows'])==U
         if rmeta is not None:
-            assert 'quantities' in sieve
+            assert ('quantities' in sieve) or has_filtered_tables
             assert rmeta['pose_sha256']==pose_sha256
             assert rmeta['selection_sha256']==sel_sha256
             assert rmeta['definitions_sha256']==def_sha256
@@ -950,101 +970,214 @@ def check(path='results',source='input.mp4',require_c3d=False):
                 definitions_sha256=def_sha256,values_sha256=val_sha256,
                 runs_sha256=runs_sha256,events_sha256=evs_sha256,
                 quantities=len(mvs))
-        elif rmeta is not None or has_use_cols or has_quantities or has_sha12 or extra_sel or extra_def:
-            assert rmeta is not None and has_use_cols and has_quantities,(
-                'Missing or incomplete schema.research / schema.research_scope binding for non-legacy selection artifacts')
-            if has_approved_footwork and 'selection_version' in sb and 'version' in sieve:
-                assert sb['selection_version']==sieve['version']
-            quantities=sieve['quantities']
-            assert {k[4:] for k in rs_rows[0] if k.startswith('use_')}==set(quantities)
-            owners={}
-            for qk,qspec in quantities.items():
-                for col in qspec['fields']:
-                    assert col not in owners,col
-                    owners[col]=qk
-            q_counts={qk:0 for qk in quantities}
-            pose_sha12=pose_sha256[:12]
-            has_cal_col='calibration' in rs_rows[0]
-            int_suffixes=('_near_ice','_edge_code','_tendency')
-            for n,row in enumerate(rs_rows):
-                if has_sha12:assert row['pose_sha12']==pose_sha12
-                ready=bool(
-                    valid[n] and A['camera_count'][n]==1 and A['primary_source'][n]>=0
-                    and row['pose_screen']=='1'
-                    and (not has_cal_col or row['calibration'] in ('supported','conditional'))
-                )
-                for qk,qspec in quantities.items():
-                    uflag=row['use_'+qk]
-                    assert uflag in ('0','1') and bool(row['why_'+qk])==(uflag=='0'),(n,qk)
-                    assert ready or uflag=='0',(n,qk)
-                    if uflag=='1':
-                        q_counts[qk]+=1
-                        for col in qspec['fields']:
-                            assert row[col]!='' and np.isfinite(float(row[col])),(n,col)
-                            if col.endswith(int_suffixes):
-                                assert float(int(row[col]))==float(row[col]),(n,col)
+        elif rmeta is not None or has_use_cols or has_quantities or has_filtered_tables or has_sha12 or extra_sel or extra_def:
+            if has_filtered_tables and not has_use_cols and not has_quantities:
+                assert rmeta is not None,(
+                    'Missing schema.research / schema.research_scope binding for screened_tables selection artifacts')
+                assert sieve.get('trial') is False and sieve.get('stress_available') is True
+                assert isinstance(sieve.get('stress_cases'),dict) and len(sieve['stress_cases'])==12
+                if 'columns' in sieve:assert len(rs_fields)==int(sieve['columns'])
+                prog_id=_programme_id()
+                if 'programme' in sieve and prog_id is not None:
+                    assert sieve['programme']==prog_id,(sieve['programme'],prog_id)
+                if has_approved_footwork and 'selection_version' in sb and 'version' in sieve:
+                    assert sb['selection_version']==sieve['version']
+                cap_rel=rmeta.get('capture','capture.csv')
+                sk_rel=rmeta.get('skates','skates.csv')
+                fm_rel=rmeta.get('frame_map','source_frames.csv')
+                cm_rel=rmeta.get('camera','cameras.csv')
+                cap_file=_safe_in_root(cap_rel)
+                sk_file=_safe_in_root(sk_rel)
+                fm_file=_safe_in_root(fm_rel)
+                cm_file=_safe_in_root(cm_rel)
+                assert cap_file.is_file() and sk_file.is_file() and fm_file.is_file() and cm_file.is_file()
+                cap_sha256=_sha256_file(cap_file)
+                sk_sha256=_sha256_file(sk_file)
+                fm_sha256=_sha256_file(fm_file)
+                cm_sha256=_sha256_file(cm_file)
+                for dk,actual in [('capture_sha256',cap_sha256),('skates_sha256',sk_sha256),
+                                  ('frame_map_sha256',fm_sha256),('camera_sha256',cm_sha256)]:
+                    assert rmeta.get(dk)==actual and sieve.get(dk)==actual,(dk,rmeta.get(dk),sieve.get(dk),actual)
+                with cap_file.open('r',encoding='utf-8-sig',newline='') as cf:
+                    cap_rows=list(csv.DictReader(cf))
+                with sk_file.open('r',encoding='utf-8-sig',newline='') as kf:
+                    sk_rows=list(csv.DictReader(kf))
+                assert len(cap_rows)==U and len(sk_rows)==2*U
+                for n,(cap_r,sel_r) in enumerate(zip(cap_rows,rs_rows)):
+                    sk_l,sk_r=sk_rows[2*n],sk_rows[2*n+1]
+                    assert int(sel_r['u'])==n and cap_r['u']==sel_r['u'] and sk_l['u']==cap_r['u'] and sk_r['u']==cap_r['u']
+                    assert (sk_l['side'],sk_r['side'])==('L','R')
+                    assert cap_r['motion_s']==sel_r['seconds'] and sel_r['flags']==cap_r['flags']
+                    assert sel_r['camera_count']==cap_r['camera_count']
+                    assert int(cap_r['primary_f'] or -1)==int(sel_r['primary_source'])
+                screen_tags=[c[:-7] for c in rs_fields if c.endswith('_screen')]
+                assert len(screen_tags)>0
+                smasks={}
+                for tag in screen_tags:
+                    sc_c,st_c,wh_c=tag+'_screen',tag+'_state',tag+'_why'
+                    assert st_c in rs_rows[0] and wh_c in rs_rows[0],tag
+                    arr=np.empty(U,bool)
+                    for n,r in enumerate(rs_rows):
+                        fl=r[sc_c]
+                        assert fl in ('0','1') and (fl=='1')==(r[st_c]=='observed') and (fl=='1')==(not r[wh_c]),(tag,n)
+                        arr[n]=(fl=='1')
+                    smasks[tag]=arr
+                    if tag in coverage:
+                        assert int(arr.sum())==int(coverage[tag]),(tag,int(arr.sum()),coverage[tag])
+                shots_u=[r['shot'] for r in rs_rows]
+                rad_cfg=sieve.get('complete_same_shot_radius') or {}
+                fs_deps=[
+                    ('trajectory',('pose',),9),('velocity',('pose',),10),('acceleration',('pose',),15),
+                    ('vertical_velocity',('pose',),6),('speed',('velocity',),0),
+                    ('curvature',('velocity','acceleration'),0),('torso_rpm',('torso_heading',),8),
+                    ('clock_rps',('torso_heading',),6),('support',('L_contact','R_contact'),0),
+                    ('flight',('L_contact','R_contact'),0),
+                    *(item for s in 'LR' for item in (
+                        (s+'_blade_velocity',(s+'_foot',),4),(s+'_yaw_rate',(s+'_heading',),5),
+                        (s+'_contact',(s+'_foot',),0),(s+'_travel',(s+'_blade_velocity',s+'_heading'),0),
+                        (s+'_lateral_velocity',(s+'_travel',),0),(s+'_lateral_velocity',(s+'_contact',s+'_heading'),4),
+                        (s+'_edge',(s+'_contact',s+'_heading'),4),(s+'_edge',(s+'_roll',s+'_blade_velocity'),0),
+                        (s+'_roll',(s+'_ankle',s+'_foot',s+'_pitch',s+'_heading'),0),
+                        (s+'_glide',(s+'_edge',s+'_lateral_velocity','speed'),0),
+                    )),
+                ]
+                for child,parents,def_r in fs_deps:
+                    if child not in smasks or any(p not in smasks for p in parents):continue
+                    rad=int(rad_cfg.get(child,def_r)) if def_r>0 else 0
+                    for n in np.flatnonzero(smasks[child]):
+                        n=int(n)
+                        assert n>=rad and n+rad<U,(child,n,rad)
+                        sh0=shots_u[n]
+                        assert all(shots_u[t]==sh0 and all(smasks[p][t] for p in parents) for t in range(n-rad,n+rad+1)),(child,n)
+                str_cols={'support','phase','L_edge','R_edge','edge'}
+                int_cols={'flight_id','L_contact','R_contact','contact','travel_direction','knee_ice'}
+                def _chk_cell(cname,raw):
+                    assert raw!='',cname
+                    if cname in str_cols:
+                        if cname in ('L_edge','R_edge','edge'):assert raw in ('inside','outside'),(cname,raw)
                     else:
-                        for col in qspec['fields']:
-                            assert row[col]=='',(n,col)
-                assert row['velocity_screen']==row['use_velocity']
+                        fv=float(raw)
+                        assert np.isfinite(fv),(cname,raw)
+                        if cname in int_cols:assert float(int(raw))==fv,(cname,raw)
+                fcc=sieve['filtered_capture_columns']
+                fsc=sieve['filtered_skate_columns']
+                for col,tag in fcc.items():
+                    use=smasks[tag]
+                    for n in np.flatnonzero(use):
+                        rec=cap_rows[int(n)]
+                        assert rec['calibrated']=='1' and rec['observations']=='1' and rec['camera_count']=='1',(col,n)
+                        _chk_cell(col,rec[col])
+                for s_i,s in enumerate('LR'):
+                    srecs=sk_rows[s_i::2]
+                    for col,btag in fsc.items():
+                        tag=btag if btag=='cumulative_distance' else f'{s}_{btag}'
+                        use=smasks[tag]
+                        for n in np.flatnonzero(use):
+                            rec=srecs[int(n)]
+                            assert rec['calibrated']=='1' and rec['observations']=='1' and rec['camera_count']=='1',(s,col,n)
+                            _chk_cell(col,rec[col])
+                out['research_selection_binding']=dict(
+                    format='screened_tables_v2',
+                    **({'binding_key':rmeta_key} if rmeta_key!='research' else {}),
+                    pose_sha256=pose_sha256,selection_sha256=sel_sha256,
+                    definitions_sha256=def_sha256,capture_sha256=cap_sha256,
+                    skates_sha256=sk_sha256,frame_map_sha256=fm_sha256,camera_sha256=cm_sha256,
+                    screens=len(screen_tags),capture_fields=len(fcc),skate_fields_per_side=len(fsc))
+            else:
+                assert rmeta is not None and has_use_cols and has_quantities,(
+                    'Missing or incomplete schema.research / schema.research_scope binding for non-legacy selection artifacts')
+                if has_approved_footwork and 'selection_version' in sb and 'version' in sieve:
+                    assert sb['selection_version']==sieve['version']
+                quantities=sieve['quantities']
+                assert {k[4:] for k in rs_rows[0] if k.startswith('use_')}==set(quantities)
+                owners={}
+                for qk,qspec in quantities.items():
+                    for col in qspec['fields']:
+                        assert col not in owners,col
+                        owners[col]=qk
+                q_counts={qk:0 for qk in quantities}
+                pose_sha12=pose_sha256[:12]
+                has_cal_col='calibration' in rs_rows[0]
+                int_suffixes=('_near_ice','_edge_code','_tendency')
+                for n,row in enumerate(rs_rows):
+                    if has_sha12:assert row['pose_sha12']==pose_sha12
+                    ready=bool(
+                        valid[n] and A['camera_count'][n]==1 and A['primary_source'][n]>=0
+                        and row['pose_screen']=='1'
+                        and (not has_cal_col or row['calibration'] in ('supported','conditional'))
+                    )
+                    for qk,qspec in quantities.items():
+                        uflag=row['use_'+qk]
+                        assert uflag in ('0','1') and bool(row['why_'+qk])==(uflag=='0'),(n,qk)
+                        assert ready or uflag=='0',(n,qk)
+                        if uflag=='1':
+                            q_counts[qk]+=1
+                            for col in qspec['fields']:
+                                assert row[col]!='' and np.isfinite(float(row[col])),(n,col)
+                                if col.endswith(int_suffixes):
+                                    assert float(int(row[col]))==float(row[col]),(n,col)
+                        else:
+                            for col in qspec['fields']:
+                                assert row[col]=='',(n,col)
+                    assert row['velocity_screen']==row['use_velocity']
+                    for c in 'LR':
+                        assert row[c+'_edge_screen']==row['use_'+c+'_edge']
+                if 'counts' in sieve:assert sieve['counts']==q_counts
+                win_cfg=sieve.get('windows') or sieve.get('stencils') or {}
+                spec_cfg=sieve.get('stencils_special') or win_cfg
+                for derived,parent,default_r in [('velocity','centre',19),('vertical_velocity','centre',10),
+                        ('acceleration','centre',28),('rps','heading',14)]:
+                    if derived not in quantities or parent not in quantities:continue
+                    rad=int(win_cfg[derived][1]) if derived in win_cfg else default_r
+                    for n,row in enumerate(rs_rows):
+                        if row['use_'+derived]=='1':
+                            assert n>=rad and n+rad<U
+                            sid=row['shot_id']
+                            assert all(rs_rows[t]['use_'+parent]=='1' and rs_rows[t]['shot_id']==sid for t in range(n-rad,n+rad+1)),(derived,n)
+                c_rad=int(spec_cfg['contact'][1]) if 'contact' in spec_cfg else 2
+                e_rad=int(spec_cfg['edge'][1]) if 'edge' in spec_cfg else 7
                 for c in 'LR':
-                    assert row[c+'_edge_screen']==row['use_'+c+'_edge']
-            if 'counts' in sieve:assert sieve['counts']==q_counts
-            win_cfg=sieve.get('windows') or sieve.get('stencils') or {}
-            spec_cfg=sieve.get('stencils_special') or win_cfg
-            for derived,parent,default_r in [('velocity','centre',19),('vertical_velocity','centre',10),
-                    ('acceleration','centre',28),('rps','heading',14)]:
-                if derived not in quantities or parent not in quantities:continue
-                rad=int(win_cfg[derived][1]) if derived in win_cfg else default_r
-                for n,row in enumerate(rs_rows):
-                    if row['use_'+derived]=='1':
-                        assert n>=rad and n+rad<U
-                        sid=row['shot_id']
-                        assert all(rs_rows[t]['use_'+parent]=='1' and rs_rows[t]['shot_id']==sid for t in range(n-rad,n+rad+1)),(derived,n)
-            c_rad=int(spec_cfg['contact'][1]) if 'contact' in spec_cfg else 2
-            e_rad=int(spec_cfg['edge'][1]) if 'edge' in spec_cfg else 7
-            for c in 'LR':
-                e_col=quantities[c+'_edge']['fields'][0] if (c+'_edge') in quantities else (c+'_edge_code')
-                for n,row in enumerate(rs_rows):
-                    if row.get('use_'+c+'_contact')=='1':
-                        assert n>=c_rad and n+c_rad<U and all(rs_rows[t][c+'_rail_input']=='1' for t in range(n-c_rad,n+c_rad+1))
-                    if row.get('use_'+c+'_edge')=='1':
-                        sid=row['shot_id']
-                        assert row['use_velocity']=='1' and row[c+'_near_ice']=='1' and row[e_col] in ('1','2')
-                        assert n>=e_rad and n+e_rad<U and all(rs_rows[t][c+'_rail_input']=='1' and rs_rows[t]['shot_id']==sid for t in range(n-e_rad,n+e_rad+1))
-            if 'interval_evidence' in sieve:
-                ie=sieve['interval_evidence']
-                if isinstance(ie,dict):
-                    for ikey in ('departure_return','aspect_return'):
-                        for item in ie.get(ikey,[]):
+                    e_col=quantities[c+'_edge']['fields'][0] if (c+'_edge') in quantities else (c+'_edge_code')
+                    for n,row in enumerate(rs_rows):
+                        if row.get('use_'+c+'_contact')=='1':
+                            assert n>=c_rad and n+c_rad<U and all(rs_rows[t][c+'_rail_input']=='1' for t in range(n-c_rad,n+c_rad+1))
+                        if row.get('use_'+c+'_edge')=='1':
+                            sid=row['shot_id']
+                            assert row['use_velocity']=='1' and row[c+'_near_ice']=='1' and row[e_col] in ('1','2')
+                            assert n>=e_rad and n+e_rad<U and all(rs_rows[t][c+'_rail_input']=='1' and rs_rows[t]['shot_id']==sid for t in range(n-e_rad,n+e_rad+1))
+                if 'interval_evidence' in sieve:
+                    ie=sieve['interval_evidence']
+                    if isinstance(ie,dict):
+                        for ikey in ('departure_return','aspect_return'):
+                            for item in ie.get(ikey,[]):
+                                u0,u1=item['u']
+                                f0,f1=item['f']
+                                assert 0<=u0<u1<U and 0<=f0<f1<F
+                                if item.get('use_interval'):
+                                    el=item.get('elapsed_s')
+                                    assert el is not None and np.isfinite(float(el)) and float(el)>0.
+                                    assert abs((u1-u0)/m['rate_hz']-float(el))<1.e-6
+                                    assert not item.get('why')
+                                else:
+                                    assert item.get('elapsed_s') is None and bool(item.get('why'))
+                    elif isinstance(ie,list):
+                        for item in ie:
+                            assert isinstance(item,dict)
                             u0,u1=item['u']
                             f0,f1=item['f']
                             assert 0<=u0<u1<U and 0<=f0<f1<F
-                            if item.get('use_interval'):
-                                el=item.get('elapsed_s')
-                                assert el is not None and np.isfinite(float(el)) and float(el)>0.
-                                assert abs((u1-u0)/m['rate_hz']-float(el))<1.e-6
-                                assert not item.get('why')
-                            else:
-                                assert item.get('elapsed_s') is None and bool(item.get('why'))
-                elif isinstance(ie,list):
-                    for item in ie:
-                        assert isinstance(item,dict)
-                        u0,u1=item['u']
-                        f0,f1=item['f']
-                        assert 0<=u0<u1<U and 0<=f0<f1<F
-                        if 'hypothesis_bracket_s' in item:
-                            b0,b1=item['hypothesis_bracket_s']
-                            assert np.isfinite(b0) and np.isfinite(b1) and 0.<=b0<=b1
-                        assert not any(k!='use_statistic' and (k.startswith('use_') or k=='approved') for k in item)
-                        assert item.get('use_statistic') is False
-                        assert item.get('elapsed_s') is None and isinstance(item.get('reason'),str) and item['reason']
-                else:
-                    raise AssertionError(f'Unsupported interval_evidence type: {type(ie).__name__}')
-            out['research_selection_binding']=dict(
-                **({'binding_key':rmeta_key} if rmeta_key!='research' else {}),
-                pose_sha256=pose_sha256,selection_sha256=sel_sha256,
-                definitions_sha256=def_sha256,quantities=len(quantities))
+                            if 'hypothesis_bracket_s' in item:
+                                b0,b1=item['hypothesis_bracket_s']
+                                assert np.isfinite(b0) and np.isfinite(b1) and 0.<=b0<=b1
+                            assert not any(k!='use_statistic' and (k.startswith('use_') or k=='approved') for k in item)
+                            assert item.get('use_statistic') is False
+                            assert item.get('elapsed_s') is None and isinstance(item.get('reason'),str) and item['reason']
+                    else:
+                        raise AssertionError(f'Unsupported interval_evidence type: {type(ie).__name__}')
+                out['research_selection_binding']=dict(
+                    **({'binding_key':rmeta_key} if rmeta_key!='research' else {}),
+                    pose_sha256=pose_sha256,selection_sha256=sel_sha256,
+                    definitions_sha256=def_sha256,quantities=len(quantities))
         counts['research_selection']=U
         eo_blade_uv=A['blade_uv']
         if cam_kind=='ankara_zf6pub' and (freq==0).any():
